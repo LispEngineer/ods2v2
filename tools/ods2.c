@@ -268,10 +268,13 @@ static void uppercase_display_path(char *s)
  * user can type a path in any case - without this, a lowercase-typed
  * path would display and recurse in whatever case was typed instead
  * of the actual, canonical stored form. 
+ * Returns false (with the message, and an empty `out`) when the joined path does not fit `out`:
+ * it is refused, never cut (review 79 A2).
  */
-static void resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_t out_size)
+static bool resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_t out_size)
 {
     char base[ODS2_PATH_MAX];
+    int n;
     strncpy(base, g_default_dir, sizeof(base) - 1);
     base[sizeof(base) - 1] = '\0';
 
@@ -293,18 +296,26 @@ static void resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_
 
     if (p->relative && base[0] != '\0') {
         if (p->dir_path[0] != '\0') {
-            snprintf(out, out_size, "%s.%s", base, p->dir_path);
+            n = snprintf(out, out_size, "%s.%s", base, p->dir_path);
         } else {
-            snprintf(out, out_size, "%s", base);
+            n = snprintf(out, out_size, "%s", base);
         }
     } else {
         /* Either an explicit absolute path, or relative but the
            current default is already root - both cases just use
            dir_path directly. */
-        snprintf(out, out_size, "%s", p->dir_path);
+        n = snprintf(out, out_size, "%s", p->dir_path);
+    }
+    if (n < 0 || (size_t) n >= out_size) {
+        /* a path that does not fit is refused, never cut: a cut path names another directory (review 79 A2) */
+        out[0] = '\0';
+        report_error("%%ODS2-E-PATHLEN, the default directory and the path typed make a directory spelling of more than %d characters: refused, nothing done\n",
+                     (int) out_size - 1);
+        return false;
     }
 
     if (!g_ods5) uppercase_display_path(out);
+    return true;
 }
 
 /* Resolves a parsed path's directory component to a header. Every
@@ -1039,7 +1050,7 @@ static void cmd_dir(ods2_volume_t *vol, const ods2_parsed_path_t *p)
     char file_pattern[ODS2_PATH_MAX + 4];
     dir_walk_t w;
 
-    resolve_effective_path(p, effective_dir, sizeof(effective_dir));
+    if (!resolve_effective_path(p, effective_dir, sizeof(effective_dir))) return;
     /* A trailing ellipsis was split off as `recursive`; put it back,
        so the spec says everything the walk has to match. */
     snprintf(spec, sizeof(spec), "%s%s", effective_dir, p->recursive ? "..." : "");
@@ -1448,6 +1459,8 @@ static void export_entry(void *ctx_, ods2_volume_t *vol, const char *dir_spellin
  * or an ellipsis; a spec naming one file may also give the new file's name. An ellipsis
  * recreates the directory tree below the start directory. File contents are the bytes of the
  * file up to its end-of-file mark, as TYPE prints them; names are the UTF-8 names. */
+static void walk_path_for(const ods2_parsed_path_t *p, bool all_versions, ods2_parsed_path_t *out);
+
 static void cmd_export(ods2_volume_t *vol, const ods2_parsed_path_t *p, const char *local,
                        const char *quals)
 {
@@ -1459,6 +1472,7 @@ static void cmd_export(ods2_volume_t *vol, const ods2_parsed_path_t *p, const ch
     char effective[ODS2_PATH_MAX], spec[ODS2_PATH_MAX + 4], start[ODS2_PATH_MAX], pattern[ODS2_PATH_MAX + 4];
     const char *rest;
     dir_walk_t w;
+    ods2_parsed_path_t wp;
     bool wild;
     size_t i;
 
@@ -1485,7 +1499,7 @@ static void cmd_export(ods2_volume_t *vol, const ods2_parsed_path_t *p, const ch
         quals += 1 + strcspn(quals + 1, "/");
     }
 
-    resolve_effective_path(p, effective, sizeof(effective));
+    if (!resolve_effective_path(p, effective, sizeof(effective))) return;
     snprintf(spec, sizeof(spec), "%s%s", effective, p->recursive ? "..." : "");
     rest = ods2_dir_spec_split_prefix(spec, start, sizeof(start));
     if (rest == NULL) {
@@ -1519,7 +1533,10 @@ static void cmd_export(ods2_volume_t *vol, const ods2_parsed_path_t *p, const ch
     w.vol = vol;
     w.spec = rest;
     w.pattern = pattern;
-    w.p = p;
+    /* no version typed is the highest of each name, as VMS COPY and the other commands read it; every version only with /VERSIONS or ;* (review 79 A3: the walk
+       read "no version" as all of them, and /OVERWRITE then left the OLDEST version in the host file) */
+    walk_path_for(p, x.versions && !p->has_version, &wp);
+    w.p = &wp;
     g_entry_hook = export_entry;
     g_entry_hook_ctx = &x;
     g_paths_mode = false;
@@ -1573,9 +1590,14 @@ static void verlimit_entry(void *ctx_, ods2_volume_t *vol, const char *dir_spell
     if (ods2_fid_number(e->fid) <= 10 && ods2_fid_number(e->fid) != 0 && e->fid.fid_nmx == 0) return;
     /* one call per name (the walk calls the hook once per version) */
     if (x->have_last && strcmp(x->last_dir, dir_spelling) == 0 && same_name(x->last_name, e->name)) return;
-    snprintf(x->last_dir, sizeof(x->last_dir), "%s", dir_spelling);
-    snprintf(x->last_name, sizeof(x->last_name), "%s", e->name);
-    x->have_last = true;
+    /* the last directory is kept in a fixed buffer: a spelling that does not fit is not remembered (a cut copy would equal another directory's: review 79 A1) */
+    if (strlen(dir_spelling) < sizeof(x->last_dir)) {
+        snprintf(x->last_dir, sizeof(x->last_dir), "%s", dir_spelling);
+        snprintf(x->last_name, sizeof(x->last_name), "%s", e->name);
+        x->have_last = true;
+    } else {
+        x->have_last = false;
+    }
     x->entries++;
     r = ods2_lookup_path(vol, dir_spelling, &dfid);
     if (r.ok) r = ods2_check_fid(dfid);
@@ -1601,7 +1623,7 @@ static void cmd_set_version_limit(ods2_volume_t *vol, const ods2_parsed_path_t *
     memset(&x, 0, sizeof(x));
     x.vol = vol;
     x.limit = limit;
-    resolve_effective_path(p, effective, sizeof(effective));
+    if (!resolve_effective_path(p, effective, sizeof(effective))) return;
     snprintf(spec, sizeof(spec), "%s%s", effective, p->recursive ? "..." : "");
     rest = ods2_dir_spec_split_prefix(spec, start, sizeof(start));
     if (rest == NULL) {
@@ -1669,7 +1691,7 @@ static void cmd_set_record_sizes(ods2_volume_t *vol, const ods2_parsed_path_t *p
     dir_walk_t w;
 
     memset(&x, 0, sizeof(x));
-    resolve_effective_path(p, effective, sizeof(effective));
+    if (!resolve_effective_path(p, effective, sizeof(effective))) return;
     snprintf(spec, sizeof(spec), "%s%s", effective, p->recursive ? "..." : "");
     rest = ods2_dir_spec_split_prefix(spec, start, sizeof(start));
     if (rest == NULL) {
@@ -1753,7 +1775,7 @@ static void cmd_create_directory(ods2_volume_t *vol, const ods2_parsed_path_t *p
     ods2_fid_t parent_fid, new_fid;
     ods2_result_t r;
 
-    resolve_effective_path(p, effective_path, sizeof(effective_path));
+    if (!resolve_effective_path(p, effective_path, sizeof(effective_path))) return;
     if (effective_path[0] == '\0') {
         report_error("%%ODS2-E-BADPATH, no directory name given\n");
         return;
@@ -2488,7 +2510,7 @@ static void cmd_copy(ods2_volume_t *vol, const char *local_file, const ods2_pars
     }
     {
         char effective_dir[ODS2_PATH_MAX];
-        resolve_effective_path(p, effective_dir, sizeof(effective_dir));
+        if (!resolve_effective_path(p, effective_dir, sizeof(effective_dir))) { fclose(in.f); return; }
         r = resolve_dir(vol, effective_dir, dir_header, &dir_fid);
     }
     if (!r.ok) {
@@ -2580,7 +2602,7 @@ static void cmd_symlink(ods2_volume_t *vol, const ods2_parsed_path_t *p, const c
         report_error("%%ODS2-E-BADNAME, malformed ^ escape in the link name\n");
         return;
     }
-    resolve_effective_path(p, effective_dir, sizeof(effective_dir));
+    if (!resolve_effective_path(p, effective_dir, sizeof(effective_dir))) return;
     r = resolve_dir(vol, effective_dir, dir_header, &dir_fid);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, %s\n", r.problem);
@@ -2672,14 +2694,14 @@ static void cmd_rename(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const o
         report_error("%%ODS2-E-BADNAME, malformed ^ escape in a file name\n");
         return;
     }
-    resolve_effective_path(sp, sdir_path, sizeof(sdir_path));
+    if (!resolve_effective_path(sp, sdir_path, sizeof(sdir_path))) return;
     r = resolve_dir(vol, sdir_path, sdir, &sfid);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, %s\n", r.problem);
         return;
     }
     if (dp->had_brackets) {
-        resolve_effective_path(dp, ddir_path, sizeof(ddir_path));
+        if (!resolve_effective_path(dp, ddir_path, sizeof(ddir_path))) return;
         r = resolve_dir(vol, ddir_path, ddir, &dfid);
         if (!r.ok) {
             report_error("%%RENAME-E-OPENOUT, error opening %s as output\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file\n", dst_arg);
@@ -2782,14 +2804,14 @@ static void cmd_link(ods2_volume_t *vol, const ods2_parsed_path_t *np, const ods
         report_error("%%ODS2-E-BADNAME, malformed ^ escape in a file name\n");
         return;
     }
-    resolve_effective_path(ep, effective_dir, sizeof(effective_dir));
+    if (!resolve_effective_path(ep, effective_dir, sizeof(effective_dir))) return;
     r = resolve_dir(vol, effective_dir, target_dir, &target_dir_fid);
     if (r.ok) r = ods2_lookup_name_version(vol, target_dir, tliteral, ep->version, &target_fid, NULL);
     if (!r.ok) {
         report_error("%%ODS2-E-FNF, the file to link to was not found\n");
         return;
     }
-    resolve_effective_path(np, effective_dir, sizeof(effective_dir));
+    if (!resolve_effective_path(np, effective_dir, sizeof(effective_dir))) return;
     r = resolve_dir(vol, effective_dir, dir_header, &dir_fid);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, %s\n", r.problem);
@@ -3030,7 +3052,7 @@ static void cmd_import_tree(ods2_volume_t *vol, const char *local_dir, const ods
     st.vol = vol;
     st.opts = opts;
     st.attrs_in = attrs;
-    resolve_effective_path(p, effective_dir, sizeof(effective_dir));
+    if (!resolve_effective_path(p, effective_dir, sizeof(effective_dir))) return;
     r = resolve_dir(vol, effective_dir, dir_header, &dir_fid);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, %s\n", r.problem);
@@ -3349,7 +3371,7 @@ static void cmd_type(ods2_volume_t *vol, const ods2_parsed_path_t *p, bool raw, 
     }
     {
         char effective_dir[ODS2_PATH_MAX];
-        resolve_effective_path(p, effective_dir, sizeof(effective_dir));
+        if (!resolve_effective_path(p, effective_dir, sizeof(effective_dir))) return;
         r = resolve_dir(vol, effective_dir, dir_header, &dir_fid);
     }
     if (!r.ok) {
@@ -3419,7 +3441,7 @@ static void delete_wildcard(ods2_volume_t *vol, const uint8_t *dir_header, ods2_
     struct target { char name[ODS2_DIR_MAX_NAME + 1]; uint16_t version; } *targets;
     char last_refused[ODS2_DIR_MAX_NAME + 1] = "", dir_path_for_msg[ODS2_PATH_MAX];
 
-    resolve_effective_path(p, dir_path_for_msg, sizeof(dir_path_for_msg));
+    if (!resolve_effective_path(p, dir_path_for_msg, sizeof(dir_path_for_msg))) return;
     if (!vol->writable) {
         report_error("%%ODS2-E-DELETEERR, %s: %s\n", p->filename, vol->write_refusal[0] != '\0' ? vol->write_refusal : "the volume is mounted read-only");
         return;
@@ -3527,7 +3549,7 @@ static void cmd_delete(ods2_volume_t *vol, const ods2_parsed_path_t *p)
     uint16_t deleted_version = 0;
     int deleted = 0;
 
-    resolve_effective_path(p, effective_path, sizeof(effective_path));
+    if (!resolve_effective_path(p, effective_path, sizeof(effective_path))) return;
 
     if (p->filename[0] != '\0') {
         /* Normal case: "[SOMEDIR]FILE.TXT" - delete FILE.TXT from
@@ -3811,14 +3833,14 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
         report_error("%%ODS2-E-BADPATH, %s: RENAME needs a new name or a directory for the files\n", dst_arg);
         return;
     }
-    resolve_effective_path(sp, sdir_path, sizeof(sdir_path));
+    if (!resolve_effective_path(sp, sdir_path, sizeof(sdir_path))) return;
     r = resolve_dir(vol, sdir_path, sdir, &sfid);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, %s\n", r.problem);
         return;
     }
     if (dp->had_brackets) {
-        resolve_effective_path(dp, ddir_path, sizeof(ddir_path));
+        if (!resolve_effective_path(dp, ddir_path, sizeof(ddir_path))) return;
         r = resolve_dir(vol, ddir_path, ddir, &dfid);
         if (!r.ok) {
             report_error("%%RENAME-E-OPENOUT, error opening %s as output\n-RMS-E-DNF, directory not found\n-SYSTEM-W-NOSUCHFILE, no such file\n", dst_arg);
@@ -4195,7 +4217,7 @@ static int walk_matches(ods2_volume_t *vol, const ods2_parsed_path_t *p, entry_h
     bool ok;
 
     *start_ok = false;
-    resolve_effective_path(p, effective, sizeof(effective));
+    if (!resolve_effective_path(p, effective, sizeof(effective))) return 1;
     snprintf(spec, sizeof(spec), "%s%s", effective, p->recursive ? "..." : "");
     rest = ods2_dir_spec_split_prefix(spec, start, sizeof(start));
     if (rest == NULL) {
@@ -4242,7 +4264,7 @@ static void search_failed(const char *command, const char *spec, bool dir_missin
 static void echo_spec(const ods2_parsed_path_t *p, char *out, size_t cap)
 {
     char eff[ODS2_PATH_MAX];
-    resolve_effective_path(p, eff, sizeof(eff));
+    if (!resolve_effective_path(p, eff, sizeof(eff))) { out[0] = '\0'; return; }
     snprintf(out, cap, "[%s%s]%s;", eff[0] == '\0' ? "000000" : "", eff, p->filename);
     if (p->has_version && p->version_wildcard) {
         size_t n = strlen(out);
@@ -4279,6 +4301,14 @@ static void purge_collect(void *ctx_, ods2_volume_t *vol, const char *dir_spelli
     purge_item_t *it;
 
     if (ods2_fid_number(e->fid) <= 10 && ods2_fid_number(e->fid) != 0 && e->fid.fid_nmx == 0) return;     /* the reserved files are never purged */
+    if (strlen(dir_spelling) >= sizeof(((purge_item_t *) 0)->dir)) {
+        /* the item keeps the directory's spelling in a fixed buffer and the delete looks it up again: a spelling that does not fit is refused, never cut
+           (a cut spelling names another directory and the delete would act there: review 79 A1) */
+        report_error("%%PURGE-W-FILNOTPUR, error deleting [%.60s...]%s;%u\n-ODS2-E-PATHLEN, the directory spelling is %zu characters, more than the %d that PURGE can carry: not purged\n",
+                     dir_spelling, e->name, (unsigned) e->version, strlen(dir_spelling), (int) sizeof(((purge_item_t *) 0)->dir) - 1);
+        x->errors++;
+        return;
+    }
     if (x->count == x->cap) {
         size_t nc = x->cap ? x->cap * 2 : 64;
         purge_item_t *ni = realloc(x->items, nc * sizeof(*ni));
@@ -5015,7 +5045,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
                             "not a file (%s)\n", tokens[2]);
             return true;
         }
-        resolve_effective_path(&p, effective, sizeof(effective));
+        if (!resolve_effective_path(&p, effective, sizeof(effective))) return true;
         /* Validate the target actually exists before accepting it -
            an invalid SET DEFAULT should never silently leave the
            session pointed at a directory that doesn't exist. */
