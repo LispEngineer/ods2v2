@@ -210,7 +210,7 @@ for level in 2 5; do
     python3 "$TMP/damage.py" "$img" "$bn" 16384 0 5
     w=$(python3 -I tests/ods5check.py "$img" | grep -c '^WARN.*BIG.DAT.*LRL 16384 and MRS 0')
     $ODS2 "$img" 'SET FILE/ATTRIBUTES=(MRS:0) [000000]BIG.DAT' >/dev/null 2>&1
-    check "$t: MRS 0 and LRL 16384 with the 40,000-byte record: only the info line (as the a VMS-made Alpha system disk testtar.tar); the repair makes LRL 32767" \
+    check "$t: MRS 0 and LRL 16384 with the 40,000-byte record: only the info line (as in testtar.tar of a VMS-made Alpha system disk); the repair makes LRL 32767" \
         "0 Stream_LF, maximum 0 bytes, longest 32767 bytes" "$w $(rec "$img" '[000000]BIG.DAT')"
     # a 20,000-byte record with LRL 16384 and MRS 0 (the a VMS-made Alpha system disk .pdf and .pyc files): the checker warns, the repair makes LRL 20000
     head -c 20000 /dev/zero | tr '\0' 'C' > "$TMP/mid.bin"

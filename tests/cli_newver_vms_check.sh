@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_newver_vms_check.sh - COPY to a new version against the directories VMS itself wrote (step 0 of PLAN_WRITE_OPS: on VAX V7.3 and V8.4): tests/newver_vms_compare.py. The containers are the VMS (not part of this repository): NEWVER_VMS_DIR, default
+# cli_newver_vms_check.sh - COPY to a new version against the directories VMS itself wrote (step 0 of PLAN_WRITE_OPS: on VAX V7.3 and V8.4): tests/newver_vms_compare.py. The containers are VMS-made (not part of this repository): NEWVER_VMS_DIR, default
 # ~/tmp/vms-evidence/wo, holding alpha84/img/alpha84-copy-{2,5}.img and vax73/img/vax73-copy-2.img. SKIP where they are not found. Called by `make test`.
 D=${NEWVER_VMS_DIR:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}/wo}
 fails=0

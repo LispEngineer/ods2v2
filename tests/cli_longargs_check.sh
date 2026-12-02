@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_longargs_check.sh - the sanitizer gate for command parsing (F2: two stack overflows from long arguments in one review). `ods2` is built with
+# cli_longargs_check.sh - the sanitizer gate for command parsing (two stack overflows from long arguments in one review). `ods2` is built with
 # -fsanitize=address,undefined (see the Makefile), so any write past a buffer, or undefined behaviour, in the command line code stops the run with a
 # sanitizer report. This test gives every command that takes text from the user an argument of every length near a buffer size (60 to 4,000 characters, and the
 # exact inputs of a /PROTECTION list of 130 to 159 characters and a first word of 281 characters followed by " O:R) [D]X.TXT"), and fails when

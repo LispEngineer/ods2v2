@@ -398,7 +398,7 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_rename_wild_check.sh
 	@echo "--- cli_import_prune_check (IMPORT/NEW_VERSION never deletes a file the same IMPORT made) ---"
 	@sh tests/cli_import_prune_check.sh
-	@echo "--- cli_path_refuse_check (a directory spelling that does not fit is refused, never cut; EXPORT without a version takes the highest: to A3) ---"
+	@echo "--- cli_path_refuse_check (a directory spelling that does not fit is refused, never cut; EXPORT without a version takes the highest) ---"
 	@sh tests/cli_path_refuse_check.sh
 	@echo "--- cli_header_name_check (RENAME of a file whose header is damaged is refused, nothing written) ---"
 	@sh tests/cli_header_name_check.sh

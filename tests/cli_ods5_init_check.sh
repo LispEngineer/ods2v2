@@ -138,7 +138,7 @@ check "deleting the dangling alias says that it was dangling" "yes" \
 check "deleting the dangling alias takes only its entry" "alias test" "$($ODS2 "$TMP/dg.img" 'TYPE [000000]NEW.TXT' 2>&1)"
 check "... and leaves a checker-clean volume" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$TMP/dg.img" 2>&1 | tail -1)"
 
-# ---- the storage control block (R1, a real VAX: %ANALDISK-W-CHKSCB). VMS writes the geometry of the device,
+# ---- the storage control block (a real VAX: %ANALDISK-W-CHKSCB). VMS writes the geometry of the device,
 # cylinders = ceil(blocks / (sectors * tracks)), BLKSIZE 1; VAX V7.3 ANALYZE takes an SCB as invalid when
 # |VOLSIZE - sectors*tracks*cylinders/BLKSIZE| > sectors*tracks and divides by BLKSIZE (0: INTDIV).
 cat > "$TMP/scb.py" <<'PY'

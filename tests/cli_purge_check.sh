@@ -190,7 +190,7 @@ for level in 2 5; do
     check "ODS-$level P12: /KEEP= with 59 characters is refused (it used to be cut to 58 and read as 2), nothing purged" "1 4" "$(echo "$o" | grep -c 'IVQUAL') $(vers "$img" '[R9]X.TXT;*' | wc -w)"
 done
 
-# --- P10: two specs, or a comma list, are refused with a message and purge nothing (N7: the second used to be ignored in silence) ---------------------
+# --- P10: two specs, or a comma list, are refused with a message and purge nothing (the second used to be ignored in silence) ---------------------
 img="$TMP/pg2s.img"
 $INIT "$img" 20000 --structure=5 --label=PG2S --cluster=1 >/dev/null 2>&1
 $ODS2 "$img" "CREATE/DIRECTORY [P]" >/dev/null 2>&1; mk "$img" P X.TXT 3; mk "$img" P Y.TXT 3

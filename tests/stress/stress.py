@@ -1792,7 +1792,7 @@ CAP = ['systemd-run', '--user', '--scope', '--quiet', '-p', 'MemoryMax=4G', '-p'
 
 
 def run_child(a, seed):
-    """one seed as its own process inside a 4 GB systemd scope (the operator's rule: never run uncapped)"""
+    """one seed as its own process inside a 4 GB systemd scope (never run uncapped)"""
     cmd = ([] if os.environ.get('STRESS_UNCAPPED') == '1' else CAP) + [
         sys.executable, '-I', os.path.abspath(__file__), '--child', '--seed', str(seed), '--profile', a.profile,
         '--ops', str(a.ops), '--check-every', str(a.check_every)]
