@@ -91,7 +91,14 @@ bool ods2_header_set_name(uint8_t *header, const char *ident_name)
 {
     ods2_head_core_t *core = (ods2_head_core_t *) header;
     uint8_t *ident = header + (size_t) core->idoffset * 2;
-    size_t avail = (size_t) core->mpoffset * 2 - (size_t) core->idoffset * 2;      /* the ident area the header has */
+    size_t idb = (size_t) core->idoffset * 2, mpb = (size_t) core->mpoffset * 2;
+    size_t avail;                                                                   /* the ident area the header has */
+
+    /* The offsets are the header's own, and a damaged header (review 79 E1) may hold anything: the ident area starts after the fixed 80 bytes, ends at or before byte 510 (the checksum is
+       the last word), and is as long as the fields it must hold: the 20-byte name of level 2, the fixed part of an FI5 (76 bytes). Anything else: refused, the header untouched */
+    if (idb < 80 || idb > mpb || mpb > 510) return false;
+    avail = mpb - idb;
+    if (avail < ((core->struclev >> 8) == ODS5_LEVEL_5 ? (size_t) ODS5_FI5_FILENAME : 20u)) return false;
 
     if ((core->struclev >> 8) == ODS5_LEVEL_5) {
         uint8_t name[2 * ODS5_MAX_LITERAL_NAME + 4];

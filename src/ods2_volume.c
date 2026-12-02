@@ -5489,7 +5489,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     bool cross;
     uint16_t sv = 0;
     unsigned number, v = 0, drop_version = 0, i;
-    bool resumed = false, same_name, hardlinks, primary = false, adopt = false, header_names_target = false, is_dir = false, dir_adopt = false;
+    bool resumed = false, same_name, hardlinks, primary = false, adopt = false, header_names_target = false, is_dir = false, dir_adopt = false, header_ident_ok = false;
     const char *dir_alias_msg = NULL;
     ods2_result_t r;
 
@@ -5807,7 +5807,8 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
         bool no_primary = (core->backlink.fid_num == 0 && core->backlink.fid_nmx == 0) || (core->backlink.fid_num == 0xFFFF && core->backlink.fid_nmx == 0xFF);
         primary = entry_is_primary(src_dir_number, h, src_stored, sv, false);
         snprintf(ident_name, sizeof(ident_name), "%s;%u", dst_norm, v);
-        if (ods5_read_ident(h, &id, &why) && ods5_complete_name(id.name, a, sizeof(a))) {
+        header_ident_ok = ods5_read_ident(h, &id, &why);
+        if (header_ident_ok && ods5_complete_name(id.name, a, sizeof(a))) {
             char t[ODS5_MAX_LITERAL_NAME + 8];
             snprintf(t, sizeof(t), "%s;%u", id.name, id.version);
             header_names_target = ods2_dir_name_compare(t, strlen(t), ident_name, strlen(ident_name)) == 0 && fid_equal(core->backlink, dst_fid);
@@ -5831,6 +5832,8 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     if (header_names_target) inf.header_current = true;
     if (((primary || adopt) && !header_names_target) || (count_links && !resumed && !header_names_target)) {
         if ((primary || adopt) && !header_names_target) {
+            /* the name goes into the header's own ident area: a header whose ident area cannot be read (review 79 E1) is damaged, and no name is written into it */
+            if (!header_ident_ok) return fail("the file's header name area cannot be read (damaged header): not renamed");
             if (!ods2_header_set_name(h, ident_name)) return fail("the new name does not fit the header's name area (no room to move the map): not renamed");
             core->backlink = dst_fid;                    /* a move: the back link goes with the name, in the one header write (CORPUS 65.1: the back link, the name if it changes, revision, date); an adopted header too */
             header_revise(h);
