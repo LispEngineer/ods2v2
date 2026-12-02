@@ -271,7 +271,12 @@ static void uppercase_display_path(char *s)
  * Returns false (with the message, and an empty `out`) when the joined path does not fit `out`:
  * it is refused, never cut (review 79 A2).
  */
-static bool resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_t out_size)
+#if defined(__GNUC__) || defined(__clang__)
+#define ODS2_MUST_CHECK __attribute__((warn_unused_result))
+#else
+#define ODS2_MUST_CHECK
+#endif
+static ODS2_MUST_CHECK bool resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_t out_size)
 {
     char base[ODS2_PATH_MAX];
     int n;
@@ -1574,7 +1579,7 @@ typedef struct {
     uint16_t limit;
     unsigned entries, records;     /* names looked at, directory records changed */
     int errors;
-    char last_dir[ODS2_PATH_MAX];
+    char *last_dir;                 /* the directory of the last name, whole (any length: a copy that is cut would equal another directory's, review 79 A1) */
     char last_name[ODS2_DIR_MAX_NAME + 8];
     bool have_last;
 } verlimit_ctx_t;
@@ -1590,14 +1595,10 @@ static void verlimit_entry(void *ctx_, ods2_volume_t *vol, const char *dir_spell
     if (ods2_fid_number(e->fid) <= 10 && ods2_fid_number(e->fid) != 0 && e->fid.fid_nmx == 0) return;
     /* one call per name (the walk calls the hook once per version) */
     if (x->have_last && strcmp(x->last_dir, dir_spelling) == 0 && same_name(x->last_name, e->name)) return;
-    /* the last directory is kept in a fixed buffer: a spelling that does not fit is not remembered (a cut copy would equal another directory's: review 79 A1) */
-    if (strlen(dir_spelling) < sizeof(x->last_dir)) {
-        snprintf(x->last_dir, sizeof(x->last_dir), "%s", dir_spelling);
-        snprintf(x->last_name, sizeof(x->last_name), "%s", e->name);
-        x->have_last = true;
-    } else {
-        x->have_last = false;
-    }
+    free(x->last_dir);
+    x->last_dir = strdup(dir_spelling);
+    snprintf(x->last_name, sizeof(x->last_name), "%s", e->name);
+    x->have_last = x->last_dir != NULL;
     x->entries++;
     r = ods2_lookup_path(vol, dir_spelling, &dfid);
     if (r.ok) r = ods2_check_fid(dfid);
@@ -1646,6 +1647,7 @@ static void cmd_set_version_limit(ods2_volume_t *vol, const ods2_parsed_path_t *
     g_entry_hook = saved_hook;
     g_entry_hook_ctx = saved_ctx;
     g_paths_mode = saved_paths;
+    free(x.last_dir);
     if (x.entries == 0 && w.errors == 0) {
         fprintf(stderr, "%%ODS2-W-NOFILES, no files found\n");
     } else {
@@ -4205,8 +4207,9 @@ static void walk_path_for(const ods2_parsed_path_t *p, bool all_versions, ods2_p
 }
 
 /* Runs the walk of DIR over the files `p` names, calling `hook` for each entry (directory order, a name's versions highest first). Returns the
-   number of walk errors; *start_ok says whether the starting directory was found. */
-static int walk_matches(ods2_volume_t *vol, const ods2_parsed_path_t *p, entry_hook_fn hook, void *ctx, bool *start_ok)
+   number of walk errors; *start_ok says whether the starting directory was found; *refused says the path was refused (a directory spelling that does not fit: the message is
+   given, and the caller says nothing more about it: the directory was refused, not searched, review 80 R4). */
+static int walk_matches(ods2_volume_t *vol, const ods2_parsed_path_t *p, entry_hook_fn hook, void *ctx, bool *start_ok, bool *refused)
 {
     entry_hook_fn saved_hook = g_entry_hook;
     void *saved_ctx = g_entry_hook_ctx;
@@ -4217,11 +4220,13 @@ static int walk_matches(ods2_volume_t *vol, const ods2_parsed_path_t *p, entry_h
     bool ok;
 
     *start_ok = false;
-    if (!resolve_effective_path(p, effective, sizeof(effective))) return 1;
+    *refused = false;
+    if (!resolve_effective_path(p, effective, sizeof(effective))) { *refused = true; return 1; }
     snprintf(spec, sizeof(spec), "%s%s", effective, p->recursive ? "..." : "");
     rest = ods2_dir_spec_split_prefix(spec, start, sizeof(start));
     if (rest == NULL) {
         report_error("%%ODS2-E-BADPATH, [%s]: invalid directory specification\n", spec);
+        *refused = true;
         return 1;
     }
     canonical_dir_path(vol, start, sizeof(start));
@@ -4292,6 +4297,8 @@ typedef struct {
     purge_item_t *items;
     size_t count, cap;
     int errors;
+    char *refused_dir;              /* the directory and name of the last refusal: said once per name, not once per version (review 80 R3) */
+    char refused_name[ODS2_DIR_MAX_NAME + 1];
 } purge_ctx_t;
 
 static void purge_collect(void *ctx_, ods2_volume_t *vol, const char *dir_spelling, const ods2_dir_entry_t *e)
@@ -4303,9 +4310,13 @@ static void purge_collect(void *ctx_, ods2_volume_t *vol, const char *dir_spelli
     if (ods2_fid_number(e->fid) <= 10 && ods2_fid_number(e->fid) != 0 && e->fid.fid_nmx == 0) return;     /* the reserved files are never purged */
     if (strlen(dir_spelling) >= sizeof(((purge_item_t *) 0)->dir)) {
         /* the item keeps the directory's spelling in a fixed buffer and the delete looks it up again: a spelling that does not fit is refused, never cut
-           (a cut spelling names another directory and the delete would act there: review 79 A1) */
-        report_error("%%PURGE-W-FILNOTPUR, error deleting [%.60s...]%s;%u\n-ODS2-E-PATHLEN, the directory spelling is %zu characters, more than the %d that PURGE can carry: not purged\n",
-                     dir_spelling, e->name, (unsigned) e->version, strlen(dir_spelling), (int) sizeof(((purge_item_t *) 0)->dir) - 1);
+           (a cut spelling names another directory and the delete would act there: review 79 A1). The whole spelling is shown, once for each name. */
+        if (x->refused_dir != NULL && strcmp(x->refused_dir, dir_spelling) == 0 && strcmp(x->refused_name, e->name) == 0) return;
+        free(x->refused_dir);
+        x->refused_dir = strdup(dir_spelling);
+        snprintf(x->refused_name, sizeof(x->refused_name), "%s", e->name);
+        report_error("%%PURGE-W-FILNOTPUR, error deleting [%s]%s;*\n-ODS2-E-PATHLEN, the directory spelling is %zu characters, more than the %d that PURGE can carry: not purged\n",
+                     dir_spelling, e->name, strlen(dir_spelling), (int) sizeof(((purge_item_t *) 0)->dir) - 1);
         x->errors++;
         return;
     }
@@ -4388,13 +4399,19 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
     unsigned deleted = 0;
     uint64_t blocks = 0;
     char echo[ODS2_PATH_MAX + 32];
+    bool refused;
 
     memset(&x, 0, sizeof(x));
     walk_path_for(p, true, &wp);
     g_disorder_mode = 2;
     g_disorder_refused = 0;
-    werrs = walk_matches(vol, &wp, purge_collect, &x, &start_ok);
+    werrs = walk_matches(vol, &wp, purge_collect, &x, &start_ok, &refused);
     g_disorder_mode = 0;
+    free(x.refused_dir);
+    if (refused) {
+        free(x.items);                       /* the path was refused and said so: no "not found" and no "no files purged" for it */
+        return;
+    }
     if (!start_ok) {
         echo_spec(&wp, echo, sizeof(echo));
         search_failed("PURGE", echo, true);
@@ -4588,7 +4605,7 @@ static bool cmd_type_list(ods2_volume_t *vol, const char *arg, bool raw, bool li
         bool wild = spec_has_wildcard(&ps[i]);
         typewild_ctx_t x;
         ods2_parsed_path_t wp;
-        bool start_ok;
+        bool start_ok, refused;
         int werrs;
         memset(&x, 0, sizeof(x));
         x.raw = raw;
@@ -4596,7 +4613,8 @@ static bool cmd_type_list(ods2_volume_t *vol, const char *arg, bool raw, bool li
         x.header = wild || (listed && i > 0);
         if (ps[i].filename[0] == '\0') { report_error("%%ODS2-E-BADPATH, no filename given\n"); return true; }
         walk_path_for(&ps[i], false, &wp);
-        werrs = walk_matches(vol, &wp, typewild_entry, &x, &start_ok);
+        werrs = walk_matches(vol, &wp, typewild_entry, &x, &start_ok, &refused);
+        if (refused) continue;                       /* said so already: not "directory not found" */
         if (!start_ok && nmissing < 64) {
             echo_spec(&ps[i], missing[nmissing], sizeof(missing[nmissing]));
             dnf[nmissing++] = true;
@@ -4765,7 +4783,7 @@ static void cmd_set_file_security(ods2_volume_t *vol, const char *quals, const c
     setsec_ctx_t x;
     ods2_parsed_path_t p, wp;
     char msg[400], bad[128];
-    bool have_prot = false, have_owner = false, start_ok;
+    bool have_prot = false, have_owner = false, start_ok, refused;
     char protv[192] = "", ownv[192] = "";
     const char *q = quals;
     int werrs;
@@ -4821,8 +4839,9 @@ static void cmd_set_file_security(ods2_volume_t *vol, const char *quals, const c
     walk_path_for(&p, false, &wp);
     g_disorder_mode = 1;
     g_disorder_refused = 0;
-    werrs = walk_matches(vol, &wp, setsec_entry, &x, &start_ok);
+    werrs = walk_matches(vol, &wp, setsec_entry, &x, &start_ok, &refused);
     g_disorder_mode = 0;
+    if (refused) return;                     /* the path was refused and said so */
     if (x.found == 0 && werrs == 0 && g_disorder_refused > 0) {
         return;                              /* found and refused for its order: no SEARCHFAIL for it (review 66 S1) */
     }
@@ -4903,12 +4922,14 @@ static void print_help(void)
            "                             does (volumes made by an older ods2_init: V8.4 ANALYZE says ALLOCCLR)\n"
            "  SET VOLUME/GEOMETRY=sectors,tracks   record the disk geometry of the device the volume will be used on\n"
            "                             (OpenVMS VAX V7.3 ANALYZE compares it with the device: CHKSCB)\n"
-           "  SET FILE/VERSION_LIMIT=n spec   the version limit of the entries a spec names (wildcards, [dir...]);\n"
+           "  SET FILE/VERSION_LIMIT=n spec   the version limit of the entries a spec names (wildcards, [dir...]), of every\n"
+           "                             version a spec without a version matches (the limit belongs to the name);\n"
            "                             32767 or 0 = no limit, what VMS writes (volumes written by ods2v2 before\n"
            "                             the fix carry 1: VMS purges version 1 when it makes version 2)\n"
            "  SET FILE/ATTRIBUTES=(MRS:0) spec   stream files made with a maximum record size (ods2v2 once gave every\n"
            "                             Stream_LF file 512): MRS 0 and LRL the longest record, as VMS makes them\n"
-           "                             (RMS refused to read such a file with a longer line: RMS-W-RTB)\n"
+           "                             (RMS refused to read such a file with a longer line: RMS-W-RTB); acts on every\n"
+           "                             version a spec without a version matches\n"
            "  SHOW VOLUME                label, owner, cluster size, files, free space\n"
            "  HELP                       show this command list\n"
            "  EXIT / QUIT                leave the interactive shell\n"

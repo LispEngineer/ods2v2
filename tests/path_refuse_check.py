@@ -196,7 +196,7 @@ def a1_a2(work, ext):
     if ext:
         refused = [ln for ln in out.split('\n') if 'PATHLEN' in ln]
         check('A1 (review 80 R3): PURGE says which directory it refused, once per name: 3 PATHLEN lines (T35-A, T36, T40), the whole spelling in the FILNOTPUR line before each',
-              len(refused) == 3 and all(('K.' + 'T' * n) in out for n in (36, 40)) and sum(1 for ln in out.split('\n') if 'FILNOTPUR' in ln and ']F.TXT' in ln) == 3, (refused, out[-900:]))
+              len(refused) == 3 and all(('K.' + 'T' * n) in out for n in (36, 40)) and sum(1 for ln in out.split('\n') if 'FILNOTPUR' in ln and ']F.TXT' in ln.upper()) == 3, (refused, out[-900:]))
         check('A1 (review 80 R1): both versions of the T36 file (the spelling is exactly 2,048 characters) are still there: ["3", "2"], and the T35 file too', v36 == ['3', '2'] and v35 == ['1'], (v36, out[-500:]))
         check('A1: the only versions of the T35-A file and of the master directory F.TXT are still there', v35a == ['1'] and vroot == ['1'], (v35a, vroot))
     # the exact oracle: the T35 file's content is still readable (the relative spelling fits: 2,047 characters) and the volume is consistent
