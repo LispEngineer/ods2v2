@@ -225,6 +225,11 @@ ods2_rm: tools/ods2_rm.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c incl
 ods2: tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c include/ods2_volume.h include/ods2_text_var.h include/ods2_records.h include/ods2_acl.h include/ods2_path.h include/ods2_wildcard.h third_party/linenoise/linenoise.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Ithird_party/linenoise $(SANFLAGS) tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c -o $@
 
+# The release build of ods2 (-O2, no sanitizers) that tests/cli_deep_check.sh runs under a 4 MB stack: the compiler's inlining decides how large the stack frame of a recursive walk is (at -O2
+# show_directory was built into walk_directories and 2,048 levels of directory then needed 16 MB), and a sanitizer build has other frames. Made in every `make test`, whatever the flags of the test.
+$(BUILD)/ods2_stack: tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c include/ods2_volume.h include/ods2_text_var.h include/ods2_records.h include/ods2_acl.h include/ods2_path.h include/ods2_wildcard.h third_party/linenoise/linenoise.h | $(BUILD)
+	$(CC) $(CFLAGS) -O2 -D_DEFAULT_SOURCE -Ithird_party/linenoise tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c -o $@
+
 # The sanitizer gate: ods2 is built with -fsanitize=address,undefined (SANFLAGS), so `make test` already runs every cli_*_check.sh under the
 # sanitizers. `make sancheck` says so, refuses a binary that is not sanitized, and runs the long-argument test and every cli_*_check.sh again, in two passes
 # without the unit tests' output:
@@ -280,7 +285,7 @@ test:
 		else echo "--- make test: $$passes checks passed, 0 failed, none skipped ---"; fi; \
 	else echo "--- make test: FAILED (exit $$rc) ---"; fi; exit $$rc
 
-test-run: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_dump_header ods2_fault ods2_deep_make
+test-run: $(TESTS) $(BUILD)/ods2_make_loop $(BUILD)/ods2_stack tools ods2_put ods2_rm ods2_mkdir ods2_dump_header ods2_fault ods2_deep_make
 	@[ -z "$(SANFLAGS)" ] || nm ods2 | grep -q '__asan_init' || { echo "ods2 is not built with the AddressSanitizer: a make sancheck that was stopped leaves the UBSan-only tools. Rebuild them: rm -f ods2 ods2_init ods2_fault ods2_put ods2_dump_header ods2_deep_make && make tools"; exit 1; }
 	@echo "--- ods2_ondisk_selftest ---"
 	@$(BUILD)/ods2_ondisk_selftest
