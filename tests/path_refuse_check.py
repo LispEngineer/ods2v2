@@ -70,7 +70,7 @@ def listing(img, spec):
 
 def long_tree(work, part='a', ext=True):
     """host tree: ten directories of 200 characters (2,009 characters of spelling), then K, then T*35 (2,047 characters of spelling), T*36 (2,048), T*35-A (2,049, sorts before T*35) and T*40 (2,052). Part a: T35/F.TXT and T40/f.txt, T40/F.txt (versions 1 and 2 of F.TXT once
-    imported); part b: T40/F.TXT (a third version). With a default version limit of 2 on the T40 directory the third version prunes the first: T40 holds F.TXT;2 and ;3, T35 holds F.TXT;1 (review 79's case)"""
+    imported); part b: T40/F.TXT (a third version). With a default version limit of 2 on the T40 directory the third version prunes the first: T40 holds F.TXT;2 and ;3, T35 holds F.TXT;1"""
     root = os.path.join(work, 'host_' + part + ('x' if ext else ''))
     shutil.rmtree(root, ignore_errors=True)
     cur = root
@@ -150,8 +150,8 @@ def deep_default(names):
 def main():
     work = tempfile.mkdtemp(prefix='r79_', dir=os.environ.get('TMPDIR', 'samples'))
     try:
-        a1_a2(work, False)        # review 79's tree: T35 and T40 (fails on b8ca0a8 for PURGE: the base deletes in the wrong directory)
-        a1_a2(work, True)         # review 80's: and the boundary (T36), the directory that sorts first (T35-A), a file in the master directory
+        a1_a2(work, False)        # the first tree: T35 and T40 (fails on b8ca0a8 for PURGE: the base deletes in the wrong directory)
+        a1_a2(work, True)         # the second: and the boundary (T36), the directory that sorts first (T35-A), a file in the master directory
         a3(work)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -247,6 +247,11 @@ def a1_a2(work, ext):
             rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, cmd], work)
             check('A2: %s of a path that does not fit: %d PATHLEN line%s, no SEARCHFAIL, no "no files purged", exit 1' % (what, elems, '' if elems == 1 else 's'),
                   rc == 1 and out.count('PATHLEN') == elems and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-500:]))
+    if ext:
+        # every match of the wildcard is a directory that does not fit (T*36 and T*40): the refusals are the whole answer, no "file not found", no "no files purged"
+        rc, out = script(img + '.a2', ['SET DEFAULT %s' % deep_default(names[:9]), 'PURGE [.J*.K.%s*]F.TXT' % ('T' * 36)], work)       # the typed spelling is short (wildcards); the directories it finds are not
+        check('A2: PURGE of a wildcard whose every match is a refused directory: the FILNOTPUR/PATHLEN lines (two names), no SEARCHFAIL, no "no files purged", exit 1',
+              rc == 1 and out.count('PATHLEN') == 2 and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-700:]))
     check('A2: COPY into [.K.<40 T>]: refused, NEW.TXT is in no directory, exit 1', rc == 1 and 'NOFILES' in lst and 'PATHLEN' in out, (rc, out[-400:], lst[-200:]))
     check('A2: the refused commands changed nothing: the image is byte for byte the one before DELETE/COPY (TYPE never writes)', sha(img + '.a2d') == before and sha(img + '.a2c') == before)
     # an ordinary short relative path is not affected
