@@ -98,14 +98,14 @@ shown=$($ODS2 "$IMG2" 'DIR/UTF8 [000000]' 2>&1; $ODS2 "$IMG2" 'DIR/PATHS [000000
 check "no control character reaches the terminal in /UTF8, /PATHS and /FULL listings" 0 \
     "$(printf '%s' "$shown" | LC_ALL=C grep -c "$(printf '[\001-\011\013-\037\177]')")"
 check "...they are shown as %XX" "Z%0AP1.TXT Z%1BP2.TXT Z%2FP4.TXT Z%85P3.TXT" \
-    "$(printf '%s\n' "$shown" | grep -o 'A%[0-9A-F][0-9A-F]P[0-9]\.TXT' | sort -u | tr '\n' ' ' | sed 's/ $//')"
-check "...also the DCL spelling (^0A)" 1 "$($ODS2 "$IMG2" 'DIR [000000]' 2>&1 | grep -c 'A^0AP1')"
+    "$(printf '%s\n' "$shown" | grep -o 'Z%[0-9A-F][0-9A-F]P[0-9]\.TXT' | sort -u | tr '\n' ' ' | sed 's/ $//')"
+check "...also the DCL spelling (^0A)" 1 "$($ODS2 "$IMG2" 'DIR [000000]' 2>&1 | grep -c 'Z^0AP1')"
 rm -rf "$TMP/out"; mkdir -p "$TMP/out"
 $ODS2 "$IMG2" "EXPORT [000000] $TMP/out" >/dev/null 2>&1
 check "EXPORT names the Linux files with %XX, no newline or slash in a name" \
     "Z%0AP1.TXT Z%1BP2.TXT Z%2FP4.TXT Z%85P3.TXT" \
-    "$(ls "$TMP/out" | LC_ALL=C grep '^A' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
-check "...and the content is right" "P1" "$(cat "$TMP/out/A%0AP1.TXT" 2>/dev/null | tr -d '\n')"
+    "$(ls "$TMP/out" | LC_ALL=C grep '^Z' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
+check "...and the content is right" "P1" "$(cat "$TMP/out/Z%0AP1.TXT" 2>/dev/null | tr -d '\n')"
 
 # --- 3: a malformed record among good ones ---
 IMG3="$TMP/v3.img"
