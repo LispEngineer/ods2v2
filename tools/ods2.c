@@ -273,8 +273,10 @@ static void uppercase_display_path(char *s)
  */
 #if defined(__GNUC__) || defined(__clang__)
 #define ODS2_MUST_CHECK __attribute__((warn_unused_result))
+#define ODS2_NOINLINE __attribute__((noinline))
 #else
 #define ODS2_MUST_CHECK
+#define ODS2_NOINLINE
 #endif
 static ODS2_MUST_CHECK bool resolve_effective_path(const ods2_parsed_path_t *p, char *out, size_t out_size)
 {
@@ -654,7 +656,7 @@ static void print_listed_name(const char *literal, unsigned version)
  * at all for a directory with no matching entries, so a listing across
  * many directories shows only the ones that have something to show.
  * `dir_path` is absolute (from root). Returns the number shown. */
-static __attribute__((noinline)) int show_directory(ods2_volume_t *vol, const char *dir_path, const ods2_dir_entry_t *entries, int count,
+static ODS2_NOINLINE int show_directory(ods2_volume_t *vol, const char *dir_path, const ods2_dir_entry_t *entries, int count,
                           const char *pattern, const ods2_parsed_path_t *p)
 {
     int i, shown = 0, rank = 0;
@@ -850,7 +852,7 @@ typedef struct {
 static void walk_directories(dir_walk_t *w, ods2_fid_t dir_fid, int depth)
 {
     ods2_dir_entry_t *entries = NULL;
-    uint8_t dir_header[512];
+    uint8_t *dir_header, *sub_header;       /* two 512-byte headers in the level's heap block: the frames of 2,048 levels of this recursion stay small */
     int count = 0, i;
     ods2_result_t r;
     bool here = ods2_dir_spec_match(w->spec, w->rel.s);
@@ -870,16 +872,26 @@ static void walk_directories(dir_walk_t *w, ods2_fid_t dir_fid, int depth)
         }
         return;
     }
+    bufs = malloc(2 * (size_t) ODS2_PATH_MAX + 1024);       /* the child's name and its spelling, then the two headers */
+    if (bufs == NULL) {
+        report_error("%%ODS2-E-NOMEM, out of memory listing [%s]\n", w->abs.s);
+        w->errors++;
+        return;
+    }
+    dir_header = (uint8_t *) bufs + 2 * (size_t) ODS2_PATH_MAX;
+    sub_header = dir_header + 512;
     r = ods2_read_header_fid(w->vol, dir_fid, dir_header);
     if (!r.ok) {
         report_error("%%ODS2-E-DIRERR, [%s]: %s\n", w->abs.s, r.problem);
         w->errors++;
+        free(bufs);
         return;
     }
     r = ods2_list_directory_alloc(w->vol, dir_header, &entries, &count);
     if (!r.ok) {
         report_error("%%ODS2-E-LISTERR, [%s]: %s\n", w->abs.s, r.problem);
         w->errors++;
+        free(bufs);
         return;
     }
     if (depth > WALK_MAX_LEVELS) {
@@ -887,6 +899,7 @@ static void walk_directories(dir_walk_t *w, ods2_fid_t dir_fid, int depth)
                      "everything below it are skipped\n", w->abs.s, WALK_MAX_LEVELS, count);
         w->errors++;
         free(entries);
+        free(bufs);
         return;
     }
     if ((size_t) depth >= w->path_cap) {
@@ -900,19 +913,13 @@ static void walk_directories(dir_walk_t *w, ods2_fid_t dir_fid, int depth)
             report_error("%%ODS2-E-NOMEM, out of memory walking [%s]\n", w->abs.s);
             w->errors++;
             free(entries);
+            free(bufs);
             return;
         }
         w->path_cap = nc;
     }
     w->path_fid[depth] = dir_fid;
     w->path_len[depth] = abs_len;
-    bufs = malloc(2 * (size_t) ODS2_PATH_MAX);
-    if (bufs == NULL) {
-        report_error("%%ODS2-E-NOMEM, out of memory listing [%s]\n", w->abs.s);
-        w->errors++;
-        free(entries);
-        return;
-    }
 
     if (here) {
         int shown = show_directory(w->vol, w->abs.s, entries, count, w->pattern, w->p);
@@ -923,7 +930,6 @@ static void walk_directories(dir_walk_t *w, ods2_fid_t dir_fid, int depth)
     }
 
     for (i = 0; deeper && i < count; i++) {
-        uint8_t sub_header[512];
         char *name = bufs, *shown = bufs + ODS2_PATH_MAX;
         size_t len;
         bool ok_path;

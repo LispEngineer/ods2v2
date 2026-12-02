@@ -115,20 +115,32 @@ out=$($ODS2 "$TMP/imp5.img" "IMPORT $TMP/imp5 [000000]" 2>&1); rc=$?
 check "IMPORT of a 520-level host tree: all 520 directories and the file, exit 0 (no cap at 500)" "yes 0" \
     "$(echo "$out" | grep -q 'IMPORTED, 1 file.*520 directories' && echo yes) $rc"
 check "... and ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$TMP/imp5.img" 2>&1 | tail -1)"
-# ---- the walks in the release build (-O2, no sanitizers: build/ods2_stack) under a 4 MB stack: 2,048 levels of directory must fit (the frame of walk_directories is 1.2 KB at -O2, 8 KB when the compiler
-# builds show_directory into it: 16 MB); a crash is exit 139 ----
+# ---- the walks in the release build (-O2, no sanitizers: build/ods2_stack) under a 4 MB stack: 2,048 levels of directory must fit (the frame of walk_directories is 160 bytes now, 1.2 KB before its
+# headers moved to the heap, 8 KB when the compiler built show_directory into it: 16 MB); a crash is exit 139. Every command is judged by what it found as well as by its exit status ----
 STACKBIN=build/ods2_stack
-stackrun() { ( ulimit -s 4096; "$STACKBIN" "$@" ); }
+stackrun() { ( ulimit -s 4096 || exit 97; "$STACKBIN" "$@" ); }       # exit 97: the limit could not be set (the run would prove nothing)
 if [ -x "$STACKBIN" ]; then
     for spec in "cap.img:2,048 levels" "d2100.img:2,100 levels (one TOODEEP)" "d1200.img:1,200 levels"; do
         img=${spec%%:*}; what=${spec#*:}
-        for cmd in 'DIR [000000...]F*.TXT' 'DIR/FULL [000000...]*.*' 'PURGE [000000...]F*.TXT' 'SET FILE/VERSION_LIMIT=3 [000000...]F*.TXT' 'SET FILE/PROTECTION=(W:R) [000000...]F*.TXT' 'TYPE [000000...]F*.TXT'; do
+        if [ ! -f "$TMP/$img" ]; then
+            check "release build, 4 MB stack, $what: the image $img exists" "yes" "no"
+            continue
+        fi
+        # what the walk found: no files in the 2,048-level tree; the 2,100-level tree has one TOODEEP and lists the file at level 2,000; the 1,200-level tree lists its three files
+        out=$(stackrun "$TMP/$img" 'DIR [000000...]F*.TXT' 2>&1); rc=$?
+        case "$img" in
+            cap.img) want="0 0 0" ; got="$(echo "$out" | grep -c TOODEEP) $(echo "$out" | grep -c '^F[0-9]*\.TXT') $rc" ;;
+            d2100.img) want="1 1 1" ; got="$(echo "$out" | grep -c TOODEEP) $(echo "$out" | grep -c '^F2000\.TXT') $rc" ;;
+            d1200.img) want="0 3 0" ; got="$(echo "$out" | grep -c TOODEEP) $(echo "$out" | grep -c '^F[0-9]*\.TXT') $rc" ;;
+        esac
+        check "release build, 4 MB stack, $what: DIR [000000...]F*.TXT finds what is there (TOODEEP lines, files listed, exit status)" "$want" "$got"
+        for cmd in 'DIR/FULL [000000...]*.*' 'PURGE [000000...]F*.TXT' 'SET FILE/VERSION_LIMIT=3 [000000...]F*.TXT' 'SET FILE/PROTECTION=(W:R) [000000...]F*.TXT' 'SET FILE/OWNER_UIC=[1,4] [000000...]F*.TXT'; do
             out=$(stackrun "$TMP/$img" "$cmd" 2>&1); rc=$?
-            check "release build, 4 MB stack, $what: $cmd: no crash (exit 0 or 1, not 139)" "ok" "$([ $rc -le 1 ] && ! echo "$out" | grep -qi 'segmentation\|AddressSanitizer' && echo ok || echo "exit $rc")"
+            check "release build, 4 MB stack, $what: $cmd: no crash (exit 0 or 1, not 139 or 97)" "ok" "$([ $rc -le 1 ] && ! echo "$out" | grep -qi 'segmentation\|AddressSanitizer' && echo ok || echo "exit $rc")"
         done
         rm -rf "$TMP/out_stack"
         out=$(stackrun "$TMP/$img" "EXPORT [000000...]*.* $TMP/out_stack" 2>&1); rc=$?
-        check "release build, 4 MB stack, $what: EXPORT [000000...]*.*: no crash (exit 0 or 1, not 139)" "ok" "$([ $rc -le 1 ] && echo ok || echo "exit $rc")"
+        check "release build, 4 MB stack, $what: EXPORT [000000...]*.*: no crash (exit 0 or 1, not 139 or 97)" "ok" "$([ $rc -le 1 ] && echo ok || echo "exit $rc")"
         rm -rf "$TMP/out_stack"
     done
     # a host tree 2,000 levels deep (one-character names: a 4,025-character path, under the host's 4,096): IMPORT recurses once per level
@@ -138,7 +150,7 @@ if [ -x "$STACKBIN" ]; then
     mkdir -p "$p"; echo deep > "$p/f.txt"
     $INIT "$TMP/imp6.img" 131072 --structure=5 --label=IMP6 >/dev/null 2>&1
     out=$(stackrun "$TMP/imp6.img" "IMPORT $TMP/imp6 [000000]" 2>&1); rc=$?
-    check "release build, 4 MB stack: IMPORT of a 2,000-level host tree: no crash (exit 0 or 1, not 139)" "ok" "$([ $rc -le 1 ] && echo ok || echo "exit $rc")"
+    check "release build, 4 MB stack: IMPORT of a 2,000-level host tree: no crash (exit 0 or 1, not 139 or 97)" "ok" "$([ $rc -le 1 ] && echo ok || echo "exit $rc")"
     out=$(stackrun "$TMP/imp6.img" 'DIR [000000...]F.TXT' 2>&1); rc=$?
     check "... and DIR [000000...] over the imported tree finds the file, exit 0" "1 0" "$(echo "$out" | grep -ci '^F\.TXT') $rc"
 else
