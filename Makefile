@@ -402,6 +402,8 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_path_refuse_check.sh
 	@echo "--- cli_header_name_check (RENAME of a file whose header is damaged is refused, nothing written) ---"
 	@sh tests/cli_header_name_check.sh
+	@echo "--- cli_fold_table_check (the case-folding table is what its generator writes, and carries the Unicode licence notice) ---"
+	@sh tests/cli_fold_table_check.sh
 	@echo "--- cli_mpoffset_check (ods5check: the map starts at or above what the name needs, the slack zero) ---"
 	@sh tests/cli_mpoffset_check.sh
 	@echo "--- cli_versorder_check (versions of a name stored out of order: reads as VMS, changes refused, BAD_VERSORDER: H1) ---"
