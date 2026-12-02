@@ -249,7 +249,7 @@ def a1_a2(work, ext):
                   rc == 1 and out.count('PATHLEN') == elems and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-500:]))
     if ext:
         # review 81 N1: every match of the wildcard is a directory that does not fit (T*36 and T*40): the refusals are the whole answer, no "file not found", no "no files purged"
-        rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, 'PURGE [.K.%s*]F.TXT' % ('T' * 36)], work)
+        rc, out = script(img + '.a2', ['SET DEFAULT %s' % deep_default(names[:9]), 'PURGE [.J*.K.%s*]F.TXT' % ('T' * 36)], work)       # the typed spelling is short (wildcards); the directories it finds are not
         check('A2 (review 81 N1): PURGE of a wildcard whose every match is a refused directory: the FILNOTPUR/PATHLEN lines (two names), no SEARCHFAIL, no "no files purged", exit 1',
               rc == 1 and out.count('PATHLEN') == 2 and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-700:]))
     check('A2: COPY into [.K.<40 T>]: refused, NEW.TXT is in no directory, exit 1', rc == 1 and 'NOFILES' in lst and 'PATHLEN' in out, (rc, out[-400:], lst[-200:]))
