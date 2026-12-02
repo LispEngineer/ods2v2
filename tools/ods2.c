@@ -654,7 +654,7 @@ static void print_listed_name(const char *literal, unsigned version)
  * at all for a directory with no matching entries, so a listing across
  * many directories shows only the ones that have something to show.
  * `dir_path` is absolute (from root). Returns the number shown. */
-static int show_directory(ods2_volume_t *vol, const char *dir_path, const ods2_dir_entry_t *entries, int count,
+static __attribute__((noinline)) int show_directory(ods2_volume_t *vol, const char *dir_path, const ods2_dir_entry_t *entries, int count,
                           const char *pattern, const ods2_parsed_path_t *p)
 {
     int i, shown = 0, rank = 0;
