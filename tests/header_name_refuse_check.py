@@ -62,6 +62,57 @@ def patch(img, spec, idoff, mpoff, zero_backlink):
         f.write(bytes(hb))
 
 
+def patch_raw(img, spec, fn):
+    num = DS.fnum(img, spec)
+    lbn = DS._header_lbn(img, num)
+    with open(img, 'r+b') as f:
+        f.seek(lbn * 512)
+        hb = bytearray(f.read(512))
+        fn(hb)
+        struct.pack_into('<H', hb, 510, sum(struct.unpack_from('<255H', hb, 0)) & 0xffff)
+        f.seek(lbn * 512)
+        f.write(bytes(hb))
+
+
+def pinned(work):
+    """what only one guard decides: a level 5 name length of 255 behind a zero back link (the rename's own read of the name area), and a level 2 ident area of 20 bytes (IDOFFSET 40, MPOFFSET 50) on the
+    two other paths that write the header: a stopped rename finished (the same name again) and a case-only rename (ODS-5)"""
+    host = os.path.join(work, 'host2')
+    os.makedirs(host, exist_ok=True)
+    with open(os.path.join(host, 'Hello.txt'), 'w') as f:
+        f.write('hello\n')
+    base = os.path.join(work, 'pin5.img')
+    rc, out = run([INIT, base, '8192', '--structure=5', '--label=E79'])
+    assert rc == 0, out
+    rc, out = run([ODS2, base, 'IMPORT %s [000000]' % host])
+    assert rc == 0, out
+    spec = '[000000]Hello.txt;1'
+
+    def case(desc, mutate, cmd):
+        img = os.path.join(work, 'pin_case.img')
+        shutil.copy(base, img)
+        patch_raw(img, spec, mutate)
+        before = sha(img)
+        rc, out = run([ODS2, img, cmd])
+        bad = 'AddressSanitizer' in out or 'runtime error' in out or rc < 0 or rc > 125
+        check('ODS-5 %s: refused, exit 1, no sanitizer report, the image unchanged' % desc,
+              not bad and rc == 1 and re.search(r'(?m)^[-%]\w+-[EF]-', out) is not None and sha(img) == before, (rc, out[-400:]))
+
+    def namelen255(hb):
+        hb[hb[0] * 2 + 1] = 255
+        hb[66:72] = bytes(6)
+
+    def level2_ident(name):
+        def fn(hb):
+            hb[7] = 2                                 # structure level 2 (a level 2 ident area: the 20-byte name, then the revision and the dates)
+            hb[1] = 50                                # MPOFFSET: an ident area of 20 bytes
+            hb[80:100] = name.ljust(20).encode()
+        return fn
+    case('a name length of 255 behind a zero back link', namelen255, 'RENAME [000000]Hello.txt [000000]ZZ.TXT')
+    case('a level 2 ident area of 20 bytes, a stopped rename finished (the header spells the name in another case)', level2_ident('HELLO.TXT;1'), 'RENAME [000000]Hello.txt [000000]Hello.txt')
+    case('a level 2 ident area of 20 bytes, a rename that changes only the case', level2_ident('Hello.txt;1'), 'RENAME [000000]Hello.txt [000000]HELLO.TXT')
+
+
 def main():
     work = tempfile.mkdtemp(prefix='e79_', dir=os.environ.get('TMPDIR', 'samples'))
     host = os.path.join(work, 'host')
@@ -109,6 +160,7 @@ def main():
                             # the header does not hold this entry's name that can be read: the entry is an alias, only the directory changes. Whatever the command does, it does not write
                             # the file's own header
                             check('%s: no sanitizer report, the file header is not written' % tag, not bad and hdr_after == hdr_before, (rc, out[-500:]))
+        pinned(work)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print('header_name_refuse_check: %d PASS, %d FAIL' % (passes, fails))
