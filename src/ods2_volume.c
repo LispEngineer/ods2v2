@@ -3435,7 +3435,7 @@ static ods2_result_t create_link_impl(ods2_volume_t *vol, unsigned dir_file_numb
     ods2_head_core_t *core = (ods2_head_core_t *) target_header;
     char link_name[ODS5_MAX_LITERAL_NAME + 8];
     const char *why;
-    unsigned count;
+    unsigned count = 0;
     ods2_result_t r;
     bool hardlinks = vol->ods5 && (vol->home.volchar & ODS5_VC_HARDLINKS) != 0;
 
@@ -5773,7 +5773,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
                rule lose files */
             bool hl5 = hardlinks && (core->struclev >> 8) == ODS5_LEVEL_5;
             if (!(hl5 && links_now >= 2) && ods2_lookup_name_version(vol, dst_header, dst_norm, (int) drop_version, &df, NULL).ok && fid_equal(df, src_fid)) {
-                static char msg[ODS5_MAX_LITERAL_NAME + 200];       /* static: the message outlives this call */
+                static char msg[2 * (ODS5_MAX_LITERAL_NAME + 8) + 320];       /* static: the message outlives this call; room for the name twice */
                 free(di.versions);
                 snprintf(msg, sizeof(msg), "the version limit of %s would remove version %u, which is another entry of this same file; refused to keep the file safe (removing it can delete the file, and the entry this rename makes (%s;%u) would point at nothing): not renamed", dst_norm, drop_version, dst_norm, v); 
                 return fail(msg);

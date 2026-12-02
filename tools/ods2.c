@@ -280,8 +280,9 @@ static ODS2_MUST_CHECK bool resolve_effective_path(const ods2_parsed_path_t *p, 
 {
     char base[ODS2_PATH_MAX];
     int n;
-    strncpy(base, g_default_dir, sizeof(base) - 1);
-    base[sizeof(base) - 1] = '\0';
+    size_t gl = strnlen(g_default_dir, sizeof(base) - 1);
+    memcpy(base, g_default_dir, gl);
+    base[gl] = '\0';
 
     if (p->up_levels > 0) {
         int levels_to_strip = p->up_levels;
@@ -2732,7 +2733,11 @@ static void cmd_rename(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const o
             else if (dot == dp->filename && sdot != NULL) snprintf(full, sizeof(full), "%.*s%s", (int) (sdot - sfull), sfull, dname);      /* the name of the input */
             else if (dot == dp->filename) snprintf(full, sizeof(full), "%s%s", sfull, dname);
             else snprintf(full, sizeof(full), "%s", dname);
-            snprintf(dname, sizeof(dname), "%s", full);
+            if (strlen(full) >= sizeof(dname)) {
+                report_error("%%ODS2-E-BADNAME, the new name is longer than %d characters: refused, nothing done\n", (int) sizeof(dname) - 1);
+                return;
+            }
+            memcpy(dname, full, strlen(full) + 1);                   /* fits: checked above */
         }
     }
     memset(&info, 0, sizeof(info));
@@ -3693,10 +3698,13 @@ static bool rw_fill(const char *sfull, const ods2_parsed_path_t *dp, char *out, 
     } else {
         k = ods5_unescape(dot + 1, strlen(dot + 1), tmp, sizeof(tmp));
         if (k == (size_t) -1 || k + 2 > sizeof(type)) return false;
-        snprintf(type, sizeof(type), ".%s", tmp);
+        type[0] = '.';                       /* k + 2 <= sizeof(type) was checked above */
+        memcpy(type + 1, tmp, k);
+        type[k + 1] = '\0';
     }
     if (strlen(name) + strlen(type) >= cap) return false;
-    snprintf(out, cap, "%s%s", name, type);
+    memcpy(out, name, strlen(name));
+    memcpy(out + strlen(name), type, strlen(type) + 1);
     return true;
 }
 
@@ -3716,19 +3724,6 @@ static bool rw_add(rw_list_t *l, const ods2_dir_entry_t *e)
     l->v[l->n].fid = e->fid;
     l->n++;
     return true;
-}
-
-/* does the directory `entries` hold an entry of this name (any version)? *fid gets the file of the first one found */
-static bool rw_has_name(const ods2_dir_entry_t *entries, int count, const char *name, ods2_fid_t *fid)
-{
-    int i;
-    for (i = 0; i < count; i++) {
-        if (same_name(entries[i].name, name)) {
-            if (fid != NULL) *fid = entries[i].fid;
-            return true;
-        }
-    }
-    return false;
 }
 
 static bool rw_same_file(ods2_fid_t a, ods2_fid_t b)
@@ -4270,7 +4265,7 @@ static void echo_spec(const ods2_parsed_path_t *p, char *out, size_t cap)
 {
     char eff[ODS2_PATH_MAX];
     if (!resolve_effective_path(p, eff, sizeof(eff))) { out[0] = '\0'; return; }
-    snprintf(out, cap, "[%s%s]%s;", eff[0] == '\0' ? "000000" : "", eff, p->filename);
+    if (snprintf(out, cap, "[%s%s]%s;", eff[0] == '\0' ? "000000" : "", eff, p->filename) < 0) out[0] = '\0';      /* a spelling that does not fit is shown cut: it is only an echo */
     if (p->has_version && p->version_wildcard) {
         size_t n = strlen(out);
         snprintf(out + n, cap - n, "*");
@@ -4565,7 +4560,7 @@ static int split_list(const char *arg, char elems[][ODS2_PATH_MAX + 16], int max
             memcpy(one, start, len);
             one[len] = '\0';
             if (ods5_find_unescaped(one, '[') == NULL && ods5_find_unescaped(one, '<') == NULL && ods5_find_unescaped(one, ':') == NULL && prev_dir[0] != '\0') {
-                snprintf(elems[n], ODS2_PATH_MAX + 16, "%s%s", prev_dir, one);
+                if (snprintf(elems[n], ODS2_PATH_MAX + 16, "%s%s", prev_dir, one) >= ODS2_PATH_MAX + 16) return 0;      /* a name that does not fit is no list we can read: refused, never cut */
             } else {
                 snprintf(elems[n], ODS2_PATH_MAX + 16, "%s", one);
                 {

@@ -269,7 +269,7 @@ ods2_deep_make: tests/ods2_deep_make.c $(VOLUME_SRCS) include/ods2_volume.h
 	$(CC) $(CFLAGS) -DODS2_FAULT_INJECTION $(SANFLAGS) tests/ods2_deep_make.c $(VOLUME_SRCS) -o $@
 
 test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_dump_header ods2_fault ods2_deep_make
-	@nm ods2 | grep -q '__asan_init' || { echo "ods2 is not built with the AddressSanitizer: a make sancheck that was stopped leaves the UBSan-only tools. Rebuild them: rm -f ods2 ods2_init ods2_fault ods2_put ods2_dump_header ods2_deep_make && make tools"; exit 1; }
+	@[ -z "$(SANFLAGS)" ] || nm ods2 | grep -q '__asan_init' || { echo "ods2 is not built with the AddressSanitizer: a make sancheck that was stopped leaves the UBSan-only tools. Rebuild them: rm -f ods2 ods2_init ods2_fault ods2_put ods2_dump_header ods2_deep_make && make tools"; exit 1; }
 	@echo "--- ods2_ondisk_selftest ---"
 	@$(BUILD)/ods2_ondisk_selftest
 	@echo "--- ods2_checksum_selftest ---"
@@ -528,6 +528,7 @@ release: test
 
 clean:
 	rm -rf $(BUILD)
+	rm -f $(TOOLS) ods2_fault ods2_deep_make
 	rm -f samples/synthetic_disk.img samples/synthetic_disk_working.img samples/synthetic_disk_v0.img
 	rm -f samples/dirsearch_disk.img samples/dirsearch_order_ok.img samples/dirsearch_order_bad.img samples/versions_disk.img samples/versions_cli_disk.img samples/cli_wildcard_disk.img samples/cli_loop_disk.img samples/file_alloc_disk.img samples/dir_order_disk.img samples/dir_eof_disk.img samples/large_file_disk.img samples/cli_status_disk.img samples/cli_attrs_disk.img samples/record_attrs_disk.img samples/indexf_large_disk.img samples/text_var_disk.img samples/cli_label_disk.img samples/cli_label_orig.img samples/verlimit_disk.img samples/fid_disk.img samples/integrity_disk.img samples/cli_verlimit_disk.img samples/cli_lock_disk.img
 	rm -f samples/cli_volend_disk.img samples/cli_volend_disk.img.bitmap samples/cli_delwild_disk.img
