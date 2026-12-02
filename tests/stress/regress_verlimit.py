@@ -18,7 +18,7 @@ ODS2 = os.environ.get('ODS2') or os.path.join(ROOT, 'ods2')
 ODS2_FAULT = os.environ.get('FAULT_ODS2') or os.path.join(ROOT, 'ods2_fault')
 ODS2_INIT = os.environ.get('ODS2_INIT') or os.path.join(ROOT, 'ods2_init')
 UP2 = os.environ.get('UP2') == '1'
-EVIDENCE = os.path.expanduser('~/tmp/vms-evidence/')
+EVIDENCE = os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '/')
 RESERVED = {'INDEXF.SYS', 'BITMAP.SYS', 'BADBLK.SYS', 'CORIMG.SYS', 'VOLSET.SYS', 'CONTIN.SYS', 'BACKUP.SYS', 'BADLOG.SYS', 'SECURITY.SYS'}
 rc = 0
 

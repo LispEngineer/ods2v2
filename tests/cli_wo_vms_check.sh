@@ -3,10 +3,10 @@
 #
 # cli_wo_vms_check.sh - TYPE with wildcards, PURGE and SET FILE/PROTECTION, /OWNER_UIC (PLAN_WRITE_OPS items 2 to 4) against what VMS itself did in step 0
 # on VAX V7.3 and V8.4): tests/wo_vms_compare.py. The logs and containers are VMS-made, not part of this repository: WO_VMS_LOGS, default
-# ~/tmp/vms-evidence/manifests (write-ops-step0-vax73, write-ops-step0-alpha84), and WO_VMS_DIR, default ~/tmp/vms-evidence/wo (vax73/img/vax73-*.img, alpha84/img/alpha84-*.img).
+# ~/tmp/vms-evidence/manifests (write-ops-step0-vax73, write-ops-step0-alpha84), and WO_VMS_DIR, default $VMS_EVIDENCE_DIR, else ~/tmp/vms-evidence/wo (vax73/img/vax73-*.img, alpha84/img/alpha84-*.img).
 # SKIP where they are not found. Called by `make test`; run from the project root.
-LG=${WO_VMS_LOGS:-$HOME/tmp/vms-evidence/manifests}
-D=${WO_VMS_DIR:-$HOME/tmp/vms-evidence/wo}
+LG=${WO_VMS_LOGS:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}/manifests}
+D=${WO_VMS_DIR:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}/wo}
 fails=0
 one() { # one <kind> <level> <log> <container>
     if [ ! -f "$3" ] || [ ! -f "$4" ]; then echo "SKIP: $3 or $4 not found (the VMS logs and containers of PLAN_WRITE_OPS step 0)"; return; fi

@@ -3,7 +3,7 @@
 #
 # cli_newver_vms_check.sh - COPY to a new version against the directories VMS itself wrote (step 0 of PLAN_WRITE_OPS: on VAX V7.3 and V8.4): tests/newver_vms_compare.py. The containers are the VMS (not part of this repository): NEWVER_VMS_DIR, default
 # ~/tmp/vms-evidence/wo, holding alpha84/img/alpha84-copy-{2,5}.img and vax73/img/vax73-copy-2.img. SKIP where they are not found. Called by `make test`.
-D=${NEWVER_VMS_DIR:-$HOME/tmp/vms-evidence/wo}
+D=${NEWVER_VMS_DIR:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}/wo}
 fails=0
 run_one() { # run_one <level> <image>
     if [ ! -f "$2" ]; then echo "SKIP: $2 not found (the VMS-made containers of PLAN_WRITE_OPS step 0)"; return; fi
