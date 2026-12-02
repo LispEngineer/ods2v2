@@ -861,7 +861,7 @@ def review69b_cases(work, level, hl):
         h1 = sha(im2)
         rc, out = ods2(im2, 'RENAME [X]up.txt R69B:')
         check('%s R2: RENAME [X]up.txt R69B: leaves the stored UP.TXT alone: nothing is written' % kind, (0, True, h1), (rc, 'already named' in out, sha(im2)))
-    #: the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
+    # the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
     # truth), except on a HARDLINKS volume with a level-5 header and a link count of 2 or more
     if not hl:
         im = fresh()

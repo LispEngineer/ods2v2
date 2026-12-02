@@ -7,7 +7,7 @@ CHECKSUM/ALGORITHM=MD5 for every tree of the disk. ods2v2 side: `ods2 IMAGE "DIR
 every attribute DIR/FULL shows) and tools/ods2_filedump (every primary header's record attributes and its bytes as
 read from the file: the MD5 of those). Usage:
 
-    vms_tree_compare.py MANIFEST_DIR IMAGE REPORT [--ods2 ./ods2] [--filedump ./ods2_filedump] [--scratch DIR] [--prefix PFX]
+    vms_tree_compare.py MANIFEST_DIR IMAGE REPORT [--ods2 ./ods2] [--filedump ./ods2_filedump] [--scratch DIR] --prefix PFX
 
 REPORT gets one line per difference and the summary; the summary is also printed. Exit 1 if anything that is not an
 explained, known difference is found (a name or FID missing either way, an attribute differing)."""

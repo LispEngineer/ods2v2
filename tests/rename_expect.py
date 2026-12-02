@@ -19,7 +19,7 @@ Fields:  vols      the volume kinds the case was measured on: '2' ODS-2, '5' ODS
 
 # The VERSION a renamed file gets is measured only in part: e2 shows "the source's version if that name;version is free, else one above the highest"; every single-file case has
 # a source of version 1, so only cases both readings agree on are here (a1-a3, d1: ;1 is taken, so ;4). The two settling cases (RENAME M.TXT;5 N.TXT; RENAME M.TXT;5 T.TXT with ;1 ;2 ;3 present)
-# are still to be measured on VMS (j3, j4); step 4 (wildcards) waits for them. No case here renames a file with extension headers (C2) or a file whose header names no entry (C5).
+# are still to be measured on VMS (two cases); step 4 (wildcards) waits for them. No case here renames a file with extension headers or a file whose header names no entry.
 # f1 is the case-only rename of the stored case changes and the name does NOT become a new version (the test lists the directory: abc.txt;1 goes, ABC.txt;1 appears).
 # the long names (Alpha V8.4): 60 and 140 characters, with ';1' a header name of 62 and 142 bytes
 L60 = 'ABCDEFGHIJ0123456789ABCDEFGHIJ0123456789ABCDEFGHIJ012345.TXT'
@@ -107,7 +107,7 @@ CASES = {
                after='[VL]A.TXT;6', pruned=['A.TXT;3']),
     'i7': dict(vols=('2', '5'), old='[VL]E.TXT;1', new='[VL]C.TXT', stored=('E.TXT;1', 'C.TXT;5'), dir='[VL]', removed=['C.TXT;3', 'E.TXT;1'], added=['C.TXT;5'], revision=1, header='changed', status='ok',
                after='[VL]C.TXT;5', pruned=['C.TXT;3']),
-    # --- (F2): RENAME of one version of a name to another version of the SAME name: nothing is pruned while the count stays within the limit; with a FILE limit below the count the
+    # --- RENAME of one version of a name to another version of the SAME name: nothing is pruned while the count stays within the limit; with a FILE limit below the count the
     # lowest versions AFTER the rename go (exactly one here). m1 m2: no limit; m3 m4: limit 3 (the files carry it); m5 m6: SET FILE/VERSION_LIMIT=2 set after the three versions exist; m7: another
     # name onto B7 with the limit 3 (the version rule and the prune together)
     'm1': dict(vols=('2', '5', '5h'), old='[M]B1.TXT;3', new='[M]B1.TXT;5', stored=('B1.TXT;3', 'B1.TXT;5'), dir='[M]', removed=['B1.TXT;3'], added=['B1.TXT;5'], revision=1, header='changed', status='ok'),
