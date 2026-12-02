@@ -8,8 +8,8 @@
 #    revision, highwater, efblk, filechar, read by an independent reader (tests/dirhdr_fields.py); SKIP where an image is not found.
 # Fails without the change (RECPROT 0, revision 0). Called by `make test`; run from the project root.
 TMP=samples/cli_mfd_tmp
-C=${VMS_CORPUS_DIR:-$HOME/tmp/vms-evidence}
-D=${WO_VMS_DIR:-$HOME/tmp/vms-evidence/wo}
+C=${VMS_CORPUS_DIR:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}}
+D=${WO_VMS_DIR:-${VMS_EVIDENCE_DIR:-$HOME/tmp/vms-evidence}/wo}
 fails=0
 rm -rf "$TMP"; mkdir -p "$TMP"
 want="fileprot=ba00 recprot=fe00 revision=1 highwater=2 efblk=2 filechar=00002080"

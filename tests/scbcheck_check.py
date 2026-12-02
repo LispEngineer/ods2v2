@@ -95,8 +95,8 @@ def main():
                 rc, o = run_check(img)
                 check('%s: a placeholder SCB (volume size all ones) is not an SCB error' % tag, [], [ln for ln in o.split('\n') if ln.startswith('ERROR') and 'SCB' in ln])
         # the VMS-made volumes of the corpus stay clean
-        c = os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/vms-evidence'))
-        d = os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/vms-evidence/wo'))
+        c = os.environ.get('VMS_CORPUS_DIR', os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + ''))
+        d = os.environ.get('WO_VMS_DIR', os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '/wo'))
         for img in (os.path.join(c, 'alpha84-ods2.img'), os.path.join(c, 'alpha84-ods5.img'), os.path.join(c, 'alpha732-ods2.img'),
                     os.path.join(d, 'vax73', 'img', 'vax73-copy-2.img'), os.path.join(d, 'alpha84', 'img', 'alpha84-copy-5.img')):
             if not os.path.exists(img):

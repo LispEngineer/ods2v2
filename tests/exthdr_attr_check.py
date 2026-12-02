@@ -59,7 +59,7 @@ def main():
     os.makedirs(base, exist_ok=True)
     work = tempfile.mkdtemp(prefix='exthdr_attr_', dir=base)
     try:
-        d = os.path.expanduser('~/tmp/vms-evidence/stageb8')
+        d = os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '/stageb8')
         refs = [(p, spec) for p, spec in ((os.path.join(d, 'alpha84-fd-f1-2-after.img'), '[DST]F1.DAT'), (os.path.join(d, 'alpha84-fd-f3-2-after.img'), '[DST]F3.DAT'),
                                           (os.path.join(d, 'alpha84-fd-f2-2-after2.img'), '[DST]F2.DAT'), (os.path.join(d, 'vax73-fd-f1-2-after.img'), '[DST]F1.DAT'),
                                           (os.path.join(d, 'alpha84-fd-f1-5-after.img'), '[DST]F1.DAT')) if os.path.exists(p)]

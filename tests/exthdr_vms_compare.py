@@ -55,7 +55,7 @@ def main():
     try:
         vms = {}
         for name, spec, level in (('alpha84-frag-sf-2.img', '[T]A.DAT', 2), ('alpha84-frag-sf-5.img', '[T]A.DAT', 5), ('vax73-ods2.img', None, 2)):
-            for d in (os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/vms-evidence/wo')), os.path.expanduser('~/tmp/vms-evidence/stageb3'), os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/vms-evidence'))):
+            for d in (os.environ.get('WO_VMS_DIR', os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '/wo')), os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '/stageb3'), os.environ.get('VMS_CORPUS_DIR', os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + ''))):
                 p = os.path.join(d, name)
                 if os.path.exists(p):
                     vms[(level, name)] = (p, spec)

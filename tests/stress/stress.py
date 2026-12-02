@@ -31,7 +31,7 @@ ODS2 = os.environ.get('ODS2', os.path.join(ROOT, 'ods2'))
 ODS2_READ = os.environ.get('ODS2_READ')     # binary for read-only commands (EXPORT, SHOW VOLUME, TYPE) when ODS2 is upstream's, which has no EXPORT
 ODS2_INIT = os.environ.get('ODS2_INIT', os.path.join(ROOT, 'ods2_init'))
 CHECKER = os.path.join(ROOT, 'tests', 'ods5check.py')
-EVIDENCE = os.path.expanduser('~/tmp/vms-evidence')
+EVIDENCE = os.path.expanduser(os.environ.get('VMS_EVIDENCE_DIR', '~/tmp/vms-evidence') + '')
 WORK = os.environ.get('STRESS_WORK', os.path.expanduser('~/tmp/stress/work'))
 
 ENV = dict(os.environ)
