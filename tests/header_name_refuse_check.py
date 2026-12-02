@@ -82,26 +82,33 @@ def main():
             rc, out = run([ODS2, img, 'RENAME [000000]HELLO.TXT [000000]WORLD.TXT'])
             rc2, out2 = run([ODS2, img, 'DIR [000000]*.TXT'])
             check('level %d: control, a usable header is renamed' % level, rc == 0 and 'WORLD.TXT' in out2.upper() and 'HELLO.TXT' not in out2.upper(), (rc, out, out2))
-            for idoff, mpoff in ((0, None), (39, None), (None, 39), (50, 40), (255, 255), (250, 255), (200, 100), (40, 40), (45, 45)):
-                for zero in (False, True):
-                    tag = 'level %d IDOFFSET=%s MPOFFSET=%s%s' % (level, idoff, mpoff, ' back link zero' if zero else '')
-                    img = os.path.join(work, 'dmg%d.img' % level)
-                    shutil.copy(base, img)
-                    patch(img, spec, idoff, mpoff, zero)
-                    before = sha(img)
-                    lbn = DS._header_lbn(img, DS.fnum(img, spec))
-                    hdr_before = open(img, 'rb').read()[lbn * 512:lbn * 512 + 512]
-                    rc, out = run([ODS2, img, 'RENAME [000000]HELLO.TXT [000000]A_MUCH_LONGER_NEW_NAME.TXT'])
-                    bad = 'AddressSanitizer' in out or 'runtime error' in out or rc < 0 or rc > 125
-                    hdr_after = open(img, 'rb').read()[lbn * 512:lbn * 512 + 512]
-                    if zero:
-                        # an adopted header (it names no entry): the new name would be written into the header, so a header whose name area cannot be read is refused
-                        check('%s: RENAME is refused, no sanitizer report, container unchanged' % tag,
-                              not bad and re.search(r'(?m)^[-%]\w+-[EF]-', out) is not None and sha(img) == before and 'not renamed' in out.lower(), (rc, out[-500:]))
-                    else:
-                        # the header does not hold this entry's name that can be read: the entry is an alias, only the directory changes. Whatever the command does, it does not touch the header
-                        # outside the one block of the file's own header and it does not write that header
-                        check('%s: no sanitizer report, the file header is not written' % tag, not bad and hdr_after == hdr_before, (rc, out[-500:]))
+            # the long name (the library refuses it by itself for most damaged areas) and a short one (the rename's own check of the name area is then the only guard for some)
+            for newname in ('A_MUCH_LONGER_NEW_NAME.TXT', 'ZZ.TXT'):
+                for idoff, mpoff, must_refuse in ((0, None, False), (39, None, False), (None, 39, False), (50, 40, False), (255, 255, False), (250, 255, False), (200, 100, False), (40, 40, False),
+                                                  (45, 45, False),
+                                                  #S2: an ident area of 20 to 37 bytes at level 2 (IDOFFSET 40, MPOFFSET 50 to 58): the revision and the date would go into the map area;
+                                                  # and 10 bytes at the end of the block (245, 255; back link zero: refused by the rename's own check, with the short name that check is the only guard)
+                                                  (None, 50, level == 2), (None, 55, level == 2), (None, 58, level == 2), (245, 255, False), (240, 255, False)):
+                    for zero in (False, True):
+                        tag = 'level %d IDOFFSET=%s MPOFFSET=%s%s, new name %s' % (level, idoff, mpoff, ' back link zero' if zero else '', newname)
+                        img = os.path.join(work, 'dmg%d.img' % level)
+                        shutil.copy(base, img)
+                        patch(img, spec, idoff, mpoff, zero)
+                        before = sha(img)
+                        lbn = DS._header_lbn(img, DS.fnum(img, spec))
+                        hdr_before = open(img, 'rb').read()[lbn * 512:lbn * 512 + 512]
+                        rc, out = run([ODS2, img, 'RENAME [000000]HELLO.TXT [000000]%s' % newname])
+                        bad = 'AddressSanitizer' in out or 'runtime error' in out or rc < 0 or rc > 125
+                        hdr_after = open(img, 'rb').read()[lbn * 512:lbn * 512 + 512]
+                        refused = re.search(r'(?m)^[-%]\w+-[EF]-', out) is not None and sha(img) == before and re.search(r'not renamed|it is not changed', out.lower()) is not None
+                        if zero or must_refuse:
+                            # an adopted header (it names no entry), or a header whose ident area is too small for what a rename writes: the new name and the revision would be written into
+                            # it, so it is refused, nothing written
+                            check('%s: RENAME is refused, no sanitizer report, container unchanged' % tag, not bad and refused and rc == 1, (rc, out[-500:]))
+                        else:
+                            # the header does not hold this entry's name that can be read: the entry is an alias, only the directory changes. Whatever the command does, it does not write
+                            # the file's own header
+                            check('%s: no sanitizer report, the file header is not written' % tag, not bad and hdr_after == hdr_before, (rc, out[-500:]))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print('header_name_refuse_check: %d PASS, %d FAIL' % (passes, fails))

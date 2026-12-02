@@ -4419,8 +4419,8 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
         free(x.items);
         return;
     }
-    if (x.count == 0 && werrs == 0 && g_disorder_refused > 0) {
-        free(x.items);                       /* the name was found and refused for its order: no "not found" and no "no files purged" for it */
+    if (x.count == 0 && werrs == 0 && (g_disorder_refused > 0 || x.errors > 0)) {
+        free(x.items);                       /* the name was found and refused (for its order, or its directory does not fit): the refusals are the answer, no "not found" and no "no files purged" for it */
         return;
     }
     if (x.count == 0 && werrs == 0) {
