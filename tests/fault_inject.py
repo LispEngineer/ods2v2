@@ -74,7 +74,7 @@ def tree(img, tag):
 
 
 # A block that splits inside a directory with blocks after it is rewritten so that every name stays listed at
-# every write, a name being listed twice for a moment (F2): the checker reports that as duplicate entries and
+# every write, a name being listed twice for a moment: the checker reports that as duplicate entries and
 # a block out of order. Allowed for those operations only; a name missing is never allowed (the tree compare).
 SPLIT_TRANSIENT = [r'two entries for', r'block \d+: .* out of order', r"versions not descending"]
 # operation -> (old key, new key) of the renamed file as tree() names it (the keys of OPS' targets, with the version); the check is in main()
@@ -110,7 +110,7 @@ EXTRA_ALLOWED = {'insert_split': SPLIT_TRANSIENT, 'insert_split_mid': SPLIT_TRAN
 # blocks than the map holds, and the new extension header's bit and slot lie past the end-of-file (the checker does not
 # find the header: "extension header missing"). Allowed for these operations
 # at the interrupted state only: the first change of any kind (a relabel as well as a create) heals both, and the checks
-# after it and after the follow-up COPYs allow nothing of it (F2). A permanent HIBLK error, a header written over INDEXF.SYS's own extension header, a chain
+# after it and after the follow-up COPYs allow nothing of it. A permanent HIBLK error, a header written over INDEXF.SYS's own extension header, a chain
 # that cannot grow: all caught by the second check and the follow-up COPYs.
 INDEX_TRANSIENT = [r'file 1: HIBLK \d+ but extents hold \d+ blocks', r'index bitmap bit \d+ set beyond the index file EOF',
                    r'file 1: extension header \d+ missing']
@@ -471,7 +471,7 @@ OPS = {
     'rename_move_primary_hardlink': ('RENAME [000000]L.TXT [EMPTY]', ['L.TXT;1', 'EMPTY/L.TXT;1'], True, True, None),
     'rename_move_split': ('RENAME [000000]A1.TXT [FULL]%(next)s', ['A1.TXT;1', 'FULL/%(next)s;1'], False, False, 'split'),
     'rename_move_ext': ('RENAME [F]A.DAT [000000]A2.DAT', ['F/A.DAT;1', 'A2.DAT;1'], False, False, 'sfext'),
-    # a move onto a name at its version limit (N6): V.TXT;1 ;2 with the limit 2: the rename makes V.TXT;3 and the lowest, V.TXT;1, goes; the moved file must survive every stop
+    # a move onto a name at its version limit: V.TXT;1 ;2 with the limit 2: the rename makes V.TXT;3 and the lowest, V.TXT;1, goes; the moved file must survive every stop
     # RENAME of a directory (step 3d): the whole subtree (X, its subdirectory S, F.TXT and G.TXT) reads back with its bytes under the old or the new path at every stop; the same RENAME again
     # finishes; DELETE of either entry never loses the subtree; the checker's warnings only where the state has them
     'rename_dir_move': ('RENAME [DMA]X.DIR [DMB]', ['dir:DMA/X', 'dir:DMA/X/S', 'DMA/X/F.TXT;1', 'DMA/X/S/G.TXT;1', 'dir:DMB/X', 'dir:DMB/X/S', 'DMB/X/F.TXT;1', 'DMB/X/S/G.TXT;1'], False, False, 'dirmove'),
@@ -479,9 +479,9 @@ OPS = {
     'rename_dir_rename': ('RENAME [DMA]X.DIR [DMA]X2.DIR', ['dir:DMA/X', 'dir:DMA/X/S', 'DMA/X/F.TXT;1', 'DMA/X/S/G.TXT;1', 'dir:DMA/X2', 'dir:DMA/X2/S', 'DMA/X2/F.TXT;1', 'DMA/X2/S/G.TXT;1'], False, False, 'dirmove'),
     'rename_dir_move_hardlink': ('RENAME [DMA]X.DIR [DMB]', ['dir:DMA/X', 'dir:DMA/X/S', 'DMA/X/F.TXT;1', 'DMA/X/S/G.TXT;1', 'dir:DMB/X', 'dir:DMB/X/S', 'DMB/X/F.TXT;1', 'DMB/X/S/G.TXT;1'], True, True, 'dirmove'),
     'rename_move_limit': ('RENAME [SUB]D.TXT [000000]V.TXT', ['SUB/D.TXT;1', 'V.TXT;3', 'V.TXT;1'], False, False, None),
-    # a case-only rename at ODS-5 (C3): the record's name bytes are replaced in place; the insert of a spelling that differs only in case is blind to case and would make a new version
+    # a case-only rename at ODS-5: the record's name bytes are replaced in place; the insert of a spelling that differs only in case is blind to case and would make a new version
     'rename_case': ('RENAME [000000]abc.txt [000000]ABC.txt', ['abc.txt;1', 'ABC.txt;1'], True, False, 'caseonly'),
-    # the remove that empties a block (C6b): the old name is alone in the LAST, then a MIDDLE, block of its directory and the new name sorts first, so the insert is in the first block
+    # the remove that empties a block: the old name is alone in the LAST, then a MIDDLE, block of its directory and the new name sorts first, so the insert is in the first block
     # and the remove empties the old name's block (the blocks after it move up, the last is dropped: N10)
     # a file in several headers (a primary header and extension headers): the extension headers are not touched; the file reads back under one of its names at every stop
     'rename_ext': ('RENAME [F]A.DAT [F]A2.DAT', ['F/A.DAT;1', 'F/A2.DAT;1'], False, False, 'sfext'),
@@ -790,7 +790,7 @@ def main():
                             if _vn + ';' + _vv in _RC.listing(_dimg, '[%s]' % (_vd if _vd else '000000')):
                                 prob.append('DELETE %s left the entry in its directory' % _vspec)
                 if name in RENAME_PAIRS and mode == 'crash':
-                    # the way back (C6c): the same RENAME again. A target entry that already points at the source's file ID is an interrupted rename: the run FINISHES it (no new
+                    # the way back: the same RENAME again. A target entry that already points at the source's file ID is an interrupted rename: the run FINISHES it (no new
                     # version). Once the old entry is gone (or the rename completed) the source no longer exists: the run is refused and the image is unchanged (for a rename that changes
                     # only the case the name is still found: "already named", the image unchanged unless the header still has the old spelling: then it is finished).
                     old_k, new_k = (x % ctx_op for x in RENAME_PAIRS[name])

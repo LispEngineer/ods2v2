@@ -143,8 +143,8 @@ ods2_result_t ods2_initialize(const char *path, const ods2_init_options_t *opt)
     }
     if (c > 16380 && !opt->cluster_over_limit) {
         return fail("the cluster factor is at most 16380: Alpha V8.4 and V7.3-2 INITIALIZE refuse more (%INIT-F-BADCLUSTER), "
-                    "although they mount a volume with 16381 to 16383; VAX V7.3 INITIALIZE took 16381 and 16382 and refused 16383 "
-                    ", so 16380 is the strictest limit; ods2_init --cluster-over-limit makes one");
+                    "although they mount a volume with 16381 to 16383; VAX V7.3 INITIALIZE took 16381 and 16382 and refused 16383, "
+                    "so 16380 is the strictest limit; ods2_init --cluster-over-limit makes one");
     }
     if (c < ods2_init_min_cluster(N) && !opt->cluster_over_limit) {
         /* HP's formula, applied as written: the storage bitmap (one bit per cluster, without the SCB block in front of it) is

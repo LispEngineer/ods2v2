@@ -66,7 +66,7 @@ $ODS2 "$TMP/rms.img" "EXPORT/RECORDS [000000]FIX_SHORT.TXT $TMP/note" >/dev/null
 check "EXPORT/RECORDS with only a %ODS2-W- note exits 0" 0 "$st"
 grep -q "ODS2-W-RECORDS" "$TMP/err" && echo "PASS: ... and prints the note" || { echo "FAIL: the note is missing"; fail=$((fail+1)); }
 $ODS2 "$TMP/rms.img" "TYPE [000000]FIX_SHORT.TXT" >/dev/null 2>&1; check "TYPE with the same note exits 0" 0 "$?"
-# files VMS TYPE refuses (m2b): a damaged VAR file (RMS-F-IRC) and carriage control that cannot apply (RMS-F-RAT)
+# files VMS TYPE refuses: a damaged VAR file (RMS-F-IRC) and carriage control that cannot apply (RMS-F-RAT)
 for n in BAD_VAR.TXT VAR_PRN.TXT FIX_PRN.TXT FIX_CRFTN.TXT; do
     $ODS2 "$TMP/rms.img" "TYPE [000000]$n" > "$TMP/out" 2> "$TMP/err"; st=$?
     check "TYPE $n fails as VMS TYPE does" "1 0" "$st $(wc -c < "$TMP/out" | tr -d ' ')"

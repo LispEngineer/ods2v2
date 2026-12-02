@@ -464,8 +464,8 @@ def lost_files(base_ids, im):
 
 
 def review77(work, kind, level, hl, base):
-    """no file of the match list is ever deleted by the command's own version-limit prune: a new name in a directory with a default limit (F1), an alias of a matched file already at the target (F2), a
-    per-file refusal the command's simulation did not expect (F3), and a random trial loop (the oracle: every file a *.TXT entry named before the command still has an entry after it)."""
+    """no file of the match list is ever deleted by the command's own version-limit prune: a new name in a directory with a default limit, an alias of a matched file already at the target, a
+    per-file refusal the command's simulation did not expect, and a random trial loop (the oracle: every file a *.TXT entry named before the command still has an entry after it)."""
     host = os.path.join(work, 'r77host.txt')
     open(host, 'w').write('r77\n')
 

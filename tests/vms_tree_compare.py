@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""vms_tree_compare.py - ods2v2's read of a VMS-made ODS-5 system disk against the listings VMS made of it (R2).
+"""vms_tree_compare.py - ods2v2's read of a VMS-made ODS-5 system disk against the listings VMS made of it.
 
 VMS side: <manifest>/<prefix>_<tree>_{FULL,IDS,MD5}.LST (the prefix of the batch that made them: --prefix) - DIRECTORY/FULL, DIRECTORY/FILE_ID and
 CHECKSUM/ALGORITHM=MD5 for every tree of the disk. ods2v2 side: `ods2 IMAGE "DIR/FULL [tree...]*.*;*"` (names, FIDs,
@@ -95,7 +95,7 @@ def main():
     ap.add_argument('manifest'); ap.add_argument('image'); ap.add_argument('report')
     ap.add_argument('--ods2', default='./ods2'); ap.add_argument('--filedump', default='./ods2_filedump')
     ap.add_argument('--scratch', default=os.environ.get('TMPDIR', '.'))
-    ap.add_argument('--prefix', default='SYSDISK', help='the prefix of the VMS listing files <prefix>_<tree>_{FULL,IDS,MD5}.LST')
+    ap.add_argument('--prefix', required=True, help='the prefix of the VMS listing files <prefix>_<tree>_{FULL,IDS,MD5}.LST')
     a = ap.parse_args()
     rep = open(a.report, 'w')
 

@@ -988,7 +988,7 @@ ods2_result_t ods2_read_header_fid(ods2_volume_t *vol, ods2_fid_t fid, uint8_t *
     /* A directory entry names a file by number AND sequence number. VMS gives a file number a new sequence
        number each time it reuses it, so an entry whose sequence differs names a file that is gone: a stale
        alias (on a volume without HARDLINKS deleting the primary name leaves the other names behind, as on
-       VMS). It must never resolve to the file that now has the number (F8). A header marked for delete is
+       VMS). It must never resolve to the file that now has the number. A header marked for delete is
        not a file either. */
     if (!ods2_header_is_file(header_out, fid)) {
         return fail(ods2_stale_entry);
@@ -2941,7 +2941,7 @@ static ods2_result_t create_directory_impl(ods2_volume_t *vol, const uint8_t *pa
     if (!r.ok) return r;
     {
         /* VMS nests directories at most 255 deep, and DIR [...] and EXPORT stop there: a tree made deeper
-           could not be walked again (F5). The depth of the parent is counted up the back links. */
+           could not be walked again. The depth of the parent is counted up the back links. */
         unsigned depth = 0;
         r = ods2_directory_depth(vol, parent_header, &depth);
         if (!r.ok) return r;
@@ -3453,7 +3453,7 @@ static ods2_result_t create_link_impl(ods2_volume_t *vol, unsigned dir_file_numb
 
     r = ods2_check_fid(target);
     if (!r.ok) return r;
-    /* the volume's own files cannot be given another name or link either (F3): a hard link would count into
+    /* the volume's own files cannot be given another name or link either: a hard link would count into
        INDEXF.SYS's header, an alias would make the master directory list a second name for it */
     if (ods2_fid_number(target) >= 1 && ods2_fid_number(target) <= 9) {
         return fail("this is one of the volume's reserved files (INDEXF.SYS, BITMAP.SYS, ... "
@@ -4299,7 +4299,7 @@ static ods2_result_t store_directory(ods2_volume_t *vol, unsigned dir_file_numbe
         core->recattr.hiblk = ods2_word_swap32(got);
         moved = true;
     } else if (used == old_used + 1 && first_changed < old_used) {
-        /* A block that splits, with the next blocks moving down one (F2, found by the stress harness): the
+        /* A block that splits, with the next blocks moving down one (found by the stress harness): the
            blocks are rewritten in an order in which every name stays listed at every write, a name listed
            twice for a moment being harmless and a name missing not. First the old last block's copy goes into
            the block just past the end-of-file (invisible there); the header then moves the end-of-file over
@@ -5540,7 +5540,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
         }
     }
 
-    /* the source: the entry as the directory stores it; the stored order is followed (H1): a version selector that is not explicit on a name out of order is refused */
+    /* the source: the entry as the directory stores it; the stored order is followed: a version selector that is not explicit on a name out of order is refused */
     r = dir_name_info(vol, dir_header, src_name, &si);
     if (!r.ok) return r;
     if (!si.exists) {
@@ -5583,7 +5583,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
         char base[ODS5_MAX_LITERAL_NAME + 8];
         is_dir = true;
         inf.is_dir = true;
-        /* the new name: NAME.DIR;1 with a NAME CREATE/DIRECTORY would accept; the type is stored .DIR (C4) */
+        /* the new name: NAME.DIR;1 with a NAME CREATE/DIRECTORY would accept; the type is stored .DIR */
         if (dst_version != 0 && dst_version != 1) return fail("a directory is renamed to NAME.DIR;1 only (a directory has one version): not renamed");
         if (!name_is_dir_name(dst_norm)) return fail("a directory is renamed to NAME.DIR;1 only (a name with another type would hide its files from every path command: VMS accepts it, ods2v2 does not): not renamed");
         memcpy(base, dst_norm, strlen(dst_norm) - 4);
@@ -5646,7 +5646,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
                 ods2_dir_name_compare(a, strlen(a), bn, strlen(bn)) == 0 && fid_equal(core->backlink, dir_fid)) {
                 snprintf(t, sizeof(t), "%s;%u", id.name, id.version);
                 if (strcmp(t, ident_name) != 0) {
-                    r = header_ok_for_write(h, number);            /* what a rename writes into the header (the revision and the date too) must be inside its ident area: */
+                    r = header_ok_for_write(h, number);            /* what a rename writes into the header (the revision and the date too) must be inside its ident area */
                     if (!r.ok) return r;
                     if (!ods2_header_set_name(h, ident_name)) return fail("the new name does not fit the header's name area: not renamed");
                     header_revise(h);
@@ -5772,7 +5772,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
             unsigned links_now = h[ODS5_FH2_LINKCOUNT] | (h[ODS5_FH2_LINKCOUNT + 1] << 8);
             /* on a HARDLINKS volume with a link count of 2 or more the prune only takes the entry out and lowers the count (VMS too): the file stays and the rename goes on. As DELETE does, only
                for a level-5 header (a level-2 header on such a volume has no link count: its delete takes the whole file) */
-            /* the broad rule (G2): whenever the pruned entry is another entry of this file the rename is refused, except where the prune provably only lowers a link count (a HARDLINKS
+            /* the broad rule: whenever the pruned entry is another entry of this file the rename is refused, except where the prune provably only lowers a link count (a HARDLINKS
                volume, a level-5 header, a count of 2 or more). Whether the pruned entry would be the file's primary one is not asked: a count that is too low or a name that cannot be read made the narrower
                rule lose files */
             bool hl5 = hardlinks && (core->struclev >> 8) == ODS5_LEVEL_5;

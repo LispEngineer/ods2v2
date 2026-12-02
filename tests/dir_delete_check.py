@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""dir_delete_check.py - the DELETE rule for a DIRECTORY file and ods5check's two rules about a directory entered more than once (and the checker section; ods5-dirdel). The stopped states of
+"""dir_delete_check.py - the DELETE rule for a DIRECTORY file and ods5check's two rules about a directory entered more than once (and the checker section). The stopped states of
 a directory move are made by hand (tests/dirstate.py: no RENAME code). The rule, in delete_version_body before all its branches (so DELETE, a wildcard DELETE, PURGE and every limit prune have it):
   "never remove the last entry of a directory that is not empty":
   1. if the header's back-link directory holds ANOTHER entry for this whole file ID, remove THIS entry alone (HARDLINKS: the link count goes down too);

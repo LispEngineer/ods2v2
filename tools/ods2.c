@@ -1712,7 +1712,7 @@ static void cmd_set_record_sizes(ods2_volume_t *vol, const ods2_parsed_path_t *p
     g_entry_hook = recsize_entry;
     g_entry_hook_ctx = &x;
     g_paths_mode = false;
-    g_disorder_mode = 1;                     /* SET FILE/ATTRIBUTES changes the header of the version the walk picks by position: refused on a name out of order (H1) */
+    g_disorder_mode = 1;                     /* SET FILE/ATTRIBUTES changes the header of the version the walk picks by position: refused on a name out of order */
     g_disorder_refused = 0;
     walk_from(&w, start);
     g_disorder_mode = 0;
@@ -2720,7 +2720,7 @@ static void cmd_rename(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const o
         if (ods2_stored_name(vol, ods2_fid_number(sfid), sname, stored, sizeof(stored)).ok) sfull = stored;
         sdot = strrchr(sfull, '.');
         if (dp->filename[0] == '\0') {
-            snprintf(dname, sizeof(dname), "%s", sfull);          /* RENAME [X]C.TXT [Y]: the same name in the other directory (b1); [Y];7: the same name, version 7 */
+            snprintf(dname, sizeof(dname), "%s", sfull);          /* RENAME [X]C.TXT [Y]: the same name in the other directory; [Y];7: the same name, version 7 */
         } else {
             /* DCL fills what the new name leaves out from the input: [Y]N has no type: N.TXT; [Y].DAT has no name: A.DAT */
             const char *dot = ods5_find_unescaped(dp->filename, '.');
@@ -3525,7 +3525,7 @@ static void delete_wildcard(ods2_volume_t *vol, const uint8_t *dir_header, ods2_
     free(targets);
 
     if (matched == 0 && last_refused[0] != '\0') {
-        /* a name was found and refused for its order (H1): no "no files match" for it */
+        /* a name was found and refused for its order: no "no files match" for it */
     } else if (matched == 0) {
         char spec[ODS2_PATH_MAX + 16];
         format_file_spec(p, spec, sizeof(spec));
@@ -5461,14 +5461,14 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
         if (s2[0] == '\0' && dev2[0] != '\0') {
             /* RENAME [X]A.TXT MOV: a device and nothing else: the same name in the same directory */
             memset(&dp, 0, sizeof(dp));
-            dp.relative = true;                                                  /* no name, no directory: the stored name of the source, in its own directory (R2) */
+            dp.relative = true;                                                  /* no name, no directory: the stored name of the source, in its own directory */
             device_only = true;
         } else if (!rename_parse_path(s2, &dp)) {
             report_error("%%ODS2-E-BADPATH, could not parse the paths\n");
             return true;
         }
         /* another device: the one volume of this session is the only one a file can go to (VMS: NOTSAMEDEV, nothing changed). The device parts typed must be the same, or, when only the new
-           name has one, name this volume by its label; a device name that does not fit, a node, a quoted or a doubled device is refused (N1) */
+           name has one, name this volume by its label; a device name that does not fit, a node, a quoted or a doubled device is refused */
         if (bad1 || bad2 || dev2[0] != '\0') {
             char label[13];
             size_t k, len = 12;

@@ -442,7 +442,7 @@ for level in 2 5; do
     done
 done
 
-# ---- a refused operation writes nothing (F1, found by the stress harness): a change is made in memory and
+# ---- a refused operation writes nothing (found by the stress harness): a change is made in memory and
 # reaches the image only when every step of it has succeeded, so a check that fails late cannot leave a
 # half-done delete. Three damaged volumes, DELETE (and COPY where the damage is in what it needs): exit 1, the
 # image byte for byte as it was.
@@ -694,7 +694,7 @@ check "F8: the new file is untouched" "new file content" "$($ODS2 "$img" "TYPE [
 check "F8: after removing the alias ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 
 # ---- depth: OpenVMS VAX V7.3 opens a path of 8 names on an ODS-2 volume and fails on the 9th; CREATE/DIRECTORY, IMPORT and RENAME of a directory warn ABOVE 8 (one shared
-# constant, ODS2_VAX_V73_MAX_NAMES); ODS-5 volumes never warn. (Before: 7, from an earlier measurement the runs contradict: the operator's choice via the coordinator, 24-NOV-2026.)
+# constant, ODS2_VAX_V73_MAX_NAMES); ODS-5 volumes never warn. (Before: 7, from an earlier measurement that later runs contradict; the value is a design choice.)
 for level in 2 5; do
     img="$TMP/dp$level.img"
     $INIT "$img" 8192 --structure=$level --label=DEPTH >/dev/null 2>&1
@@ -728,7 +728,7 @@ out=$($ODS2 "$TMP/dpi.img" "IMPORT $TMP/impdeep [000000]" 2>&1); rc=$?
 case "$out" in *"2 directories deeper than 8 levels"*) msg=warned ;; *) msg="$out" ;; esac
 check "ODS-2: IMPORT of a tree 10 levels deep (a..j) warns once, with the count of the two below 8" "warned 0" "$msg $rc"
 
-# ---- version limits (R1, a real VAX): ods2v2 wrote a version limit of 1 in the directory entries of ODS-2
+# ---- version limits (a real VAX): ods2v2 wrote a version limit of 1 in the directory entries of ODS-2
 # volumes, so VMS purged version 1 of a file as soon as COPY or EDIT made version 2 (the F8 aliases of run 1 dangled
 # that way). Every VMS-made volume has 32767 there, or the directory's default version limit (its FAT$W_VERSIONS) when
 # it has one, and a directory made inside one with a default carries the default too.

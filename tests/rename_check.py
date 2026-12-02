@@ -671,7 +671,7 @@ def move_cases(work, level, hl):
     ims = im
     assert ods2(ims, 'COPY %s [Y]L.TXT' % put('one more L'))[0] == 0
     check('mb6 %s: the moved file carries the target name\'s limit: one more version of [Y]L.TXT still leaves three' % kind, ['L.TXT;3', 'L.TXT;4', 'L.TXT;5'], [x for x in listing(ims, '[Y]') if x.startswith('L.TXT')])
-    # an alias entry (here in the primary's own directory): the entry moves, the header is untouched (k2)
+    # an alias entry (here in the primary's own directory): the entry moves, the header is untouched
     im, out = moved('mk2', 'RENAME [X]QAL.TXT [Y]', '[X]Q.TXT;1', '[Y]QAL.TXT;1', None, 0, None, True)
     check('mk2 %s: the alias is in [Y] now and the primary [X]Q.TXT is as it was' % kind, ('QAL.TXT;1' in listing(im, '[Y]'), 'Q.TXT;1' in listing(im, '[X]'), 'QAL.TXT;1' in listing(im, '[X]')),
           (True, True, False))
@@ -861,7 +861,7 @@ def review69b_cases(work, level, hl):
         h1 = sha(im2)
         rc, out = ods2(im2, 'RENAME [X]up.txt R69B:')
         check('%s R2: RENAME [X]up.txt R69B: leaves the stored UP.TXT alone: nothing is written' % kind, (0, True, h1), (rc, 'already named' in out, sha(im2)))
-    # (G1, G2): the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
+    #: the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
     # truth), except on a HARDLINKS volume with a level-5 header and a link count of 2 or more
     if not hl:
         im = fresh()
