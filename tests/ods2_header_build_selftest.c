@@ -25,6 +25,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include <stdlib.h>
+#include <stdbool.h>
 #include "ods2_header_build.h"
 #include "ods2_validate.h"
 #include "ods2_checksum.h"
@@ -230,6 +232,39 @@ int main(void)
         xs.level = ODS5_LEVEL_5;            /* level 5: already VMS's layout (20 bytes of FI5, MPOFFSET 50) */
         assert(ods2_header_map_offset(&xs) == 100);
         printf("PASS: the INDEXF.SYS extension header (MPOFFSET 100) and the level 5 one (MPOFFSET 50) are unchanged\n");
+    }
+
+    /* Review 79 E1: ods2_header_set_name on a header whose IDOFFSET / MPOFFSET are not usable (a damaged header) refuses and writes nothing. The header is a heap block of exactly 512 bytes, so
+       that AddressSanitizer reports any byte written or read outside it (a negative length for the zero fill, a name written past the block). */
+    {
+        static const unsigned offs[][2] = { { 0, 50 }, { 39, 50 }, { 40, 39 }, { 50, 40 }, { 255, 255 }, { 250, 255 }, { 200, 100 }, { 40, 40 }, { 45, 45 } };
+        unsigned lv, oi, nref = 0;
+        for (lv = 0; lv < 2; lv++) {
+            for (oi = 0; oi < sizeof(offs) / sizeof(offs[0]); oi++) {
+                ods2_header_spec_t bs;
+                ods2_extent_t be;
+                uint8_t *hb = malloc(512), keep[512];
+                bool ok;
+                assert(hb != NULL);
+                be.lbn = 3000; be.block_count = 4;
+                memset(&bs, 0, sizeof(bs));
+                bs.level = lv == 0 ? ODS5_LEVEL_2 : ODS5_LEVEL_5;
+                bs.fid.fid_num = 30; bs.fid.fid_seq = 1;
+                bs.backlink.fid_num = 4; bs.backlink.fid_seq = 4;
+                bs.ident_name = "HELLO.TXT;1";
+                bs.extents = &be; bs.extent_count = 1; bs.hiblk = 4; bs.efblk = 1;
+                assert(ods2_build_file_header(hb, &bs));
+                ((ods2_head_core_t *) hb)->idoffset = (uint8_t) offs[oi][0];
+                ((ods2_head_core_t *) hb)->mpoffset = (uint8_t) offs[oi][1];
+                memcpy(keep, hb, 512);
+                ok = ods2_header_set_name(hb, "RENAMED_TO_A_NEW_NAME.TXT;1");
+                assert(!ok);
+                assert(memcmp(hb, keep, 512) == 0);                 /* refused: not one byte changed */
+                free(hb);
+                nref++;
+            }
+        }
+        printf("PASS: ods2_header_set_name refuses (and writes nothing) for %u unusable IDOFFSET/MPOFFSET pairs, both levels (review 79 E1)\n", nref);
     }
 
     printf("\nods2_header_build_selftest: all checks passed\n");

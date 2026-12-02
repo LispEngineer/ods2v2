@@ -400,6 +400,8 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_import_prune_check.sh
 	@echo "--- cli_path_refuse_check (a directory spelling that does not fit is refused, never cut; EXPORT without a version takes the highest: review 79 A1 to A3) ---"
 	@sh tests/cli_path_refuse_check.sh
+	@echo "--- cli_header_name_check (RENAME of a file whose header is damaged is refused, nothing written: review 79 E1) ---"
+	@sh tests/cli_header_name_check.sh
 	@echo "--- cli_mpoffset_check (ods5check: the map starts at or above what the name needs, the slack zero: CORPUS 67.5) ---"
 	@sh tests/cli_mpoffset_check.sh
 	@echo "--- cli_versorder_check (versions of a name stored out of order: reads as VMS, changes refused, BAD_VERSORDER: H1, CORPUS 66.4) ---"
