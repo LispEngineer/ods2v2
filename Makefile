@@ -365,7 +365,7 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@echo "--- cli_wo_vms_check (TYPE, PURGE, SET FILE against what VMS did) ---"
 	@sh tests/cli_wo_vms_check.sh
 	@echo "--- cli_longargs_check (the sanitizer gate for command parsing: long arguments) ---"
-	@sh tests/cli_longargs_check.sh
+	@if [ -z "$(SANFLAGS)" ]; then echo "SKIP: cli_longargs_check needs the sanitizers (this is a release build: make sancheck runs it)"; else sh tests/cli_longargs_check.sh; fi
 	@echo "--- cli_dirhdr_check (a new directory's header as VMS makes it) ---"
 	@sh tests/cli_dirhdr_check.sh
 	@echo "--- cli_dirhdr_vms_check (against the directories VMS made) ---"
