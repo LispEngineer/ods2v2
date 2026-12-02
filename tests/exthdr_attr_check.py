@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""exthdr_attr_check.py : the record-attribute fields of the extension headers of a file made by ONE allocation (follow-up d item 6, a VMS measurement on Alpha V8.4 and
+"""exthdr_attr_check.py : the record-attribute fields of the extension headers of a file made by ONE allocation (the extension-header change, item 6, a VMS measurement on Alpha V8.4 and
 VAX V7.3, ODS-2 and ODS-5, byte-identical on both machines): each extension header holds the primary header's RTYPE, RATTRIB, RSIZE and MAXREC and the values HIBLK 0, EFBLK 1,
 FFBYTE 0, stored HIGHWATER 1; the primary header holds the file's own HIBLK, EFBLK, FFBYTE and stored HIGHWATER = HIBLK + 1. (VMS writes RSIZE 0 and HIBLK = the blocks the primary maps in
 the extension headers of a file it GREW by one-block extends: ods2v2 never grows a file, it allocates in one go like COPY.)

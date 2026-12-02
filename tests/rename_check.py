@@ -348,7 +348,7 @@ def full_volume(work, level):
 
 def ext_headers_case(work, level):
     """a file in a primary header and three extension headers (tests/setfile_ext_check.py's volume): RENAME changes the primary header only; the extension headers keep every byte, the old name in them
-    included (VMS leaves them so; ods2v2 writes the first 20 bytes of the name into them at ODS-2 since follow-up d, and a RENAME does not rewrite them)"""
+    included (VMS leaves them so; ods2v2 writes the first 20 bytes of the name into them at ODS-2 since the extension-header change, and a RENAME does not rewrite them)"""
     import setfile_ext_check
     tag = 'ODS-%d file with extension headers' % level
     img = setfile_ext_check.build(level, work)

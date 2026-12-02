@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""filehdr_vms_rule.py VMS_IMAGE : the rule of follow-up b over a VMS-made ODS-2 image (no ods2v2 code): every user file (file number 12 and up, no directory, primary headers) has
+"""filehdr_vms_rule.py VMS_IMAGE : the rule of the file-header change over a VMS-made ODS-2 image (no ods2v2 code): every user file (file number 12 and up, no directory, primary headers) has
 RECPROT 0, no CONTIG (FILECHAR bit 0x80 clear) and "Highest block written" = HIBLK + 1 (DCL-written files: the whole allocation; the files of the step 0 containers have no room
 after their end of file, so both readings agree). Prints PASS/FAIL lines and the count; exit 1 on any file that breaks the rule. The tests/cli_filehdr_check.sh makes the same rule
 true of what ods2v2 writes."""

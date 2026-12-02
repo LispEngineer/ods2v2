@@ -288,7 +288,7 @@ def do_setf(level, log, container):
             if got and got != want:
                 got = [x for x in got if not x.startswith('-ODS2-')]          # ods2v2's explanation lines
             if level == 2 and '.DIR' in cc and '000000.DIR' not in cc:
-                got = [x.replace('S:RWED,O:RWED,', 'S:RWE,O:RWE,') for x in got]       # a new directory: ods2v2 at ODS-2 0xFA00, VMS 0xBA88 (follow-up c)
+                got = [x.replace('S:RWED,O:RWED,', 'S:RWE,O:RWE,') for x in got]       # a new directory: ods2v2 at ODS-2 0xFA00, VMS 0xBA88 (the directory-header change)
             check(got == want or (got == [] and want == []), 'level %d: %s says what VMS said' % (level, c), 'VMS: %s\nours: %s' % (want, got))
             if 'OWNER_UIC' in cc:
                 owner_set.add(os.path.basename(cc.split()[-1]).split(';')[0].upper())
@@ -309,7 +309,7 @@ def do_setf(level, log, container):
                 if k.upper().endswith('.DIR;1') and vr is not None:
                     base = base_rev.setdefault((spec, k), orv - 1 if False else None)
                 if level == 2 and k.upper().endswith('.DIR;1') and k.upper() != '000000.DIR;1':
-                    op = op.replace('S:RWED,O:RWED,', 'S:RWE,O:RWE,')           # the known difference of the new directory's protection at ODS-2 (follow-up c)
+                    op = op.replace('S:RWED,O:RWED,', 'S:RWE,O:RWE,')           # the known difference of the new directory's protection at ODS-2 (the directory-header change)
                 owner_known = k.split(';')[0].upper() in owner_set
                 if op != vp or (owner_known and oo != vo2):
                     bad.append('%s: VMS %s %s, ours %s %s' % (k, vp, vo2, op, oo))

@@ -219,7 +219,7 @@ int main(void)
         assert(n == 1);
         assert(core->map_inuse == 4);     /* one Format 3 pointer */
         assert(core->ext_fid.fid_num == 0);
-        assert(!(core->filechar & 0x0080)); /* no FH2$M_CONTIG on a file, even in one piece (follow-up b) */
+        assert(!(core->filechar & 0x0080)); /* no FH2$M_CONTIG on a file, even in one piece (the file-header change) */
         assert(ext[0].block_count == (blocks + cluster - 1) / cluster * cluster);
         assert(before - free_clusters(&vol) == ext[0].block_count / cluster);
         read_back_and_compare(&vol, fid.fid_num, content, len);
@@ -233,7 +233,7 @@ int main(void)
         /* Lay out runs of alternating sizes back to back, then take
            every other one back, leaving many separate holes; the rest
            of the free space is swallowed so only the holes remain. */
-        enum { RUNS = 760 };         /* was 520: with VMS's extension headers (102 pointers each, follow-up d) the file needs fewer headers, and 520 runs no longer left the volume without room for them */
+        enum { RUNS = 760 };         /* was 520: with VMS's extension headers (102 pointers each, the extension-header change) the file needs fewer headers, and 520 runs no longer left the volume without room for them */
         static uint32_t run_lbn[RUNS];
         static unsigned run_len[RUNS];
         uint32_t big_lbn[64];

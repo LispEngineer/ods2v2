@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""exthdr_vms_compare.py : the layout of the extension headers ods2v2 makes against the VMS-made ones (follow-up d). For the fields that have one value in VMS-made extension headers
+"""exthdr_vms_compare.py : the layout of the extension headers ods2v2 makes against the VMS-made ones (the extension-header change). For the fields that have one value in VMS-made extension headers
 (alpha84-frag-sf-2.img and -5.img of a VMS stage B: V8.4, two files of 4 headers each; vax73-ods2.img of the corpus: VAX V7.3, nine extension headers per file):
 IDOFFSET 40, MPOFFSET 50 words, ACOFFSET 255, RSOFFSET 255, the structure level of the volume's files, the "ident area" = the 20-byte file name at ODS-2 (nothing after it: the map
 starts at byte 100) or the 20-byte FI5 prefix at ODS-5 (control, name length, revision 0), the back link naming the primary header (number and sequence), the segment number, MAP_INUSE

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 """dirhdr_vms_compare.py VMS_IMAGE : the header of a directory ods2v2 makes on an ODS-2 volume against the header of C.DIR in one of the VMS-made step 0 containers
-(vax73-copy-2.img: VAX V7.3; alpha84-copy-2.img: V8.4, ODS-2), both made by CREATE/DIRECTORY (follow-up c). Run from the project root; needs ./ods2 and
+(vax73-copy-2.img: VAX V7.3; alpha84-copy-2.img: V8.4, ODS-2), both made by CREATE/DIRECTORY (the directory-header change). Run from the project root; needs ./ods2 and
 ./ods2_init; the container is read through a copy.
 
 Equal, byte for byte: the offsets, the segment number, the structure level, the file id, the record attribute area (type, attributes, size, HIBLK, EFBLK, FFBYTE, maximum

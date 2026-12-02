@@ -144,7 +144,7 @@ size_t ods2_header_map_offset(const ods2_header_spec_t *spec)
     size_t len, ident;
     unsigned type;
 
-    /* An extension header (seg_num != 0) as VMS makes it (follow-up d; the VMS-made ones of alpha84-frag-sf and vax73: 24 of 24): the "ident area" is the first 20 bytes
+    /* An extension header (seg_num != 0) as VMS makes it (the extension-header change; the VMS-made ones of alpha84-frag-sf and vax73: 24 of 24): the "ident area" is the first 20 bytes
        only (at level 2 the file name, at level 5 the FI5 prefix) and the map starts at byte 100 (word 50). The INDEXF.SYS extension header at level 2 (spec flag
        reserved_recprot) keeps the old layout: ods5check and ods2_indexf_ext_looks_ods2v2 key on its map at word 100 and no VMS-made one has been seen. */
     if (spec->seg_num != 0 && (spec->level == ODS5_LEVEL_5 || !spec->reserved_recprot)) return ODS2_HEADER_IDOFFSET_BYTES + 20;
@@ -211,10 +211,10 @@ bool ods2_build_file_header(uint8_t *header_out, const ods2_header_spec_t *spec)
     core->fileowner_uic[0] = 4;
     core->fileowner_uic[1] = 1;
     core->fileprot = 0xfa00;
-    core->recprot = 0;            /* every file and directory VMS makes (follow-up b); the reserved files are marked below */
+    core->recprot = 0;            /* every file and directory VMS makes (the file-header change); the reserved files are marked below */
     if (spec->filechar & 0x2000u) {
         /* A directory made by CREATE/DIRECTORY, at both levels (the step 0 containers of VAX V7.3 and V8.4, ODS-2 and ODS-5): not deletable by group or
-           world (S:RWE,O:RWE,G:RE,W:E = 0xBA88) and no record protection. ods2v2 wrote 0xFA00 and 0xFE00 for a directory on ODS-2 (follow-up c). */
+           world (S:RWE,O:RWE,G:RE,W:E = 0xBA88) and no record protection. ods2v2 wrote 0xFA00 and 0xFE00 for a directory on ODS-2 (the directory-header change). */
         core->fileprot = 0xba88;
     }
     if (level5) {
@@ -300,7 +300,7 @@ bool ods2_build_file_header(uint8_t *header_out, const ods2_header_spec_t *spec)
             memcpy(ident, spec->ident_name, name_len);
         }
 
-        if (spec->seg_num == 0 || spec->reserved_recprot) {      /* an extension header of a user file has the name only: no revision, dates or FILENAMEXT (follow-up d) */
+        if (spec->seg_num == 0 || spec->reserved_recprot) {      /* an extension header of a user file has the name only: no revision, dates or FILENAMEXT (the extension-header change) */
         /* FI2$W_REVISION: binary revision count. 1, matching every
            real freshly-created file examined - not 0 (this file has
            been "revised" once, by being written). */

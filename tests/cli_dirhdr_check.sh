@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_dirhdr_check.sh - the header of a new directory as VMS's CREATE/DIRECTORY makes it (follow-up c: the directories of the step 0 containers of VAX
+# cli_dirhdr_check.sh - the header of a new directory as VMS's CREATE/DIRECTORY makes it (the directory-header change: the directories of the step 0 containers of VAX
 # V7.3 and V8.4, ODS-2 and ODS-5): protection 0xBA88 (S:RWE,O:RWE,G:RE,W:E), record protection 0, revision number 0, and "Highest block written" = HIBLK + 1 (the whole
 # allocation is written). ods2v2 wrote 0xFA00, 0xFE00, 1 and 0 for a directory on ODS-2; ODS-5 already had the VMS values (the control here). A directory that grows takes 2 to
 # its revision for each block it gains (measured, ODS5_FORMAT_NOTES 15.4) from that 0, and keeps its highest block written at or above its end of file. The header is read by an
