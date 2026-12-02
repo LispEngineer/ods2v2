@@ -268,7 +268,19 @@ ods2_fault: tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c thir
 ods2_deep_make: tests/ods2_deep_make.c $(VOLUME_SRCS) include/ods2_volume.h
 	$(CC) $(CFLAGS) -DODS2_FAULT_INJECTION $(SANFLAGS) tests/ods2_deep_make.c $(VOLUME_SRCS) -o $@
 
-test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_dump_header ods2_fault ods2_deep_make
+# `make test` runs the whole suite (test-run) and ends with how many checks passed and how many were skipped (a check that needs the VMS evidence tree, or a platform tool, says SKIP when it is not
+# there): a line that says "all tests passed" with 400 checks skipped is not the same news. The flags of this make (a release build's -O2, no sanitizers) are handed on.
+.PHONY: test test-run
+test:
+	@dir="$${TMPDIR:-samples}"; mkdir -p "$$dir"; log="$$dir/make_test.$$$$.log"; \
+	( $(MAKE) --no-print-directory test-run SANFLAGS="$(SANFLAGS)" CFLAGS="$(CFLAGS)"; echo $$? > "$$log.rc" ) 2>&1 | tee "$$log"; \
+	rc=$$(cat "$$log.rc" 2>/dev/null || echo 1); passes=$$(grep -c '^PASS' "$$log"); skips=$$(grep -c '^SKIP' "$$log"); rm -f "$$log" "$$log.rc"; \
+	if [ "$$rc" = 0 ]; then \
+		if [ "$$skips" -gt 0 ]; then echo "--- make test: $$passes checks passed, 0 failed, $$skips SKIPPED (VMS evidence or a platform tool not found: see the SKIP lines above) ---"; \
+		else echo "--- make test: $$passes checks passed, 0 failed, none skipped ---"; fi; \
+	else echo "--- make test: FAILED (exit $$rc) ---"; fi; exit $$rc
+
+test-run: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_dump_header ods2_fault ods2_deep_make
 	@[ -z "$(SANFLAGS)" ] || nm ods2 | grep -q '__asan_init' || { echo "ods2 is not built with the AddressSanitizer: a make sancheck that was stopped leaves the UBSan-only tools. Rebuild them: rm -f ods2 ods2_init ods2_fault ods2_put ods2_dump_header ods2_deep_make && make tools"; exit 1; }
 	@echo "--- ods2_ondisk_selftest ---"
 	@$(BUILD)/ods2_ondisk_selftest
