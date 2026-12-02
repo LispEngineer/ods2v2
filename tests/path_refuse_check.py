@@ -247,6 +247,11 @@ def a1_a2(work, ext):
             rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, cmd], work)
             check('A2 (review 80 R4): %s of a path that does not fit: %d PATHLEN line%s, no SEARCHFAIL, no "no files purged", exit 1' % (what, elems, '' if elems == 1 else 's'),
                   rc == 1 and out.count('PATHLEN') == elems and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-500:]))
+    if ext:
+        # review 81 N1: every match of the wildcard is a directory that does not fit (T*36 and T*40): the refusals are the whole answer, no "file not found", no "no files purged"
+        rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, 'PURGE [.K.%s*]F.TXT' % ('T' * 36)], work)
+        check('A2 (review 81 N1): PURGE of a wildcard whose every match is a refused directory: the FILNOTPUR/PATHLEN lines (two names), no SEARCHFAIL, no "no files purged", exit 1',
+              rc == 1 and out.count('PATHLEN') == 2 and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-700:]))
     check('A2: COPY into [.K.<40 T>]: refused, NEW.TXT is in no directory, exit 1', rc == 1 and 'NOFILES' in lst and 'PATHLEN' in out, (rc, out[-400:], lst[-200:]))
     check('A2: the refused commands changed nothing: the image is byte for byte the one before DELETE/COPY (TYPE never writes)', sha(img + '.a2d') == before and sha(img + '.a2c') == before)
     # an ordinary short relative path is not affected
