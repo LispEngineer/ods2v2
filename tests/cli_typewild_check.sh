@@ -2,7 +2,7 @@
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
 # cli_typewild_check.sh - TYPE with wildcards and comma lists (PLAN_WRITE_OPS item 3), ODS-2 and ODS-5. The expectations are what VMS itself did
-# (CORPUS 49.3 on VAX V7.3, 49.8 on V8.4):
+# (on VAX V7.3 and V8.4):
 #   * for each file a wildcard finds: a line with one space, a line with the full name and version, a line with one space, then the records; the
 #     device VMS prints in front of the name is not printed here ("[T]A1.TXT;1"). With no wildcard and no list there is no header;
 #   * a comma list: the first file, when it is named without a wildcard, has no header; the others have one. An element with no directory takes the

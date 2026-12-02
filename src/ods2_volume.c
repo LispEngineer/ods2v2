@@ -86,7 +86,7 @@ static ods2_result_t insert_into_directory(ods2_volume_t *vol, unsigned dir_file
                                            const char *name, uint16_t version, ods2_fid_t fid,
                                            uint8_t extra_flags);
 
-/* The disk quota file (CORPUS 71/72): [000000]QUOTA.SYS, whose existence is what makes quotas active on VMS. ods2v2 does not keep it up (no usage figures), so even with --ignore-quota it never deletes,
+/* The disk quota file: [000000]QUOTA.SYS, whose existence is what makes quotas active on VMS. ods2v2 does not keep it up (no usage figures), so even with --ignore-quota it never deletes,
    renames, links to or gives a new version to the file, and makes no entry of that name in the master directory (VMS refuses a DELETE of it while quotas are active: FLK). */
 #define QUOTA_FILE_TEXT "[000000]QUOTA.SYS is the disk quota file: ods2v2 does not make, delete, rename, link to or replace it (VMS refuses a DELETE of it while quotas are active)"
 
@@ -132,8 +132,8 @@ static bool contains_wildcard(const char *name)
 
 /* Why `h` is not the extension header it should be, or NULL if it is: a valid header (checksum), at level 2 or 5, with the file number and sequence the chain said, the next
    segment number, and the primary header's file number AND sequence number as back link. A damaged or crafted EXT_FID otherwise makes the file continue in another file's blocks; a
-   back link with the right number and another sequence names a file that had the number before (review 54: every VMS-made extension header of the corpus, 248 of them, carries the
-   primary's sequence number). The text names the one cause with the file numbers and sequences involved (review 59 S2); it lives in a static buffer until the next call. */
+   back link with the right number and another sequence names a file that had the number before (every VMS-made extension header of the corpus, 248 of them, carries the
+   primary's sequence number). The text names the one cause with the file numbers and sequences involved; it lives in a static buffer until the next call. */
 static const char *extension_header_why(const uint8_t *h, ods2_fid_t expect, unsigned primary_num, uint16_t primary_seq, unsigned segment)
 {
     static char why[240];
@@ -278,7 +278,7 @@ static ods2_result_t mount_internal(const char *path, ods2_volume_t *vol,
         return fail("could not open disk image file");
     }
     vol->writable = writable;
-    /* One writer or any number of readers (review 6, finding 9): two processes writing one image, or one
+    /* One writer or any number of readers: two processes writing one image, or one
        writing an image another reads, would corrupt it or read a half-done change. flock() is advisory:
        it stops another ods2v2, not a simulator that has the image open; a file system without flock()
        gives no lock and no error. ODS2_NOLOCK=1 turns it off (a test that holds a volume open while it
@@ -327,7 +327,7 @@ static ods2_result_t mount_internal(const char *path, ods2_volume_t *vol,
         const char *why = "could not decode INDEXF.SYS's own retrieval pointers";
         /* A fragmented index file continues in extension headers (FH2$W_EXT_FID); if one cannot be read the extents
            known so far are kept for reading. A volume is written only when INDEXF.SYS's whole chain can be followed
-           (review 27 N4): a growth would otherwise build on a chain it has not seen. */
+: a growth would otherwise build on a chain it has not seen. */
         vol->indexf_chain_ok = indexf_extents_load(vol, indexf_header, true, &why);
         if (!vol->indexf_chain_ok && !indexf_extents_load(vol, indexf_header, false, &why)) {
             ods2_dismount(vol);
@@ -370,7 +370,7 @@ static ods2_result_t mount_internal(const char *path, ods2_volume_t *vol,
                         "anyway, then run DISKQUOTA REBUILD on VMS to put the usage figures right");
         }
         if (q < 0) {
-            /* review 74 F1: fail closed. A record the reader cannot go past may hide QUOTA.SYS (VMS reads a directory record by record: it may find the file and enable quotas) */
+            /* fail closed. A record the reader cannot go past may hide QUOTA.SYS (VMS reads a directory record by record: it may find the file and enable quotas) */
             ods2_dismount(vol);
             return fail("the master directory " ODS2_QUOTA_UNKNOWN_TEXT ", so it is not known whether disk quotas are active (a damaged record?): nothing was written. Use --ignore-quota to write anyway "
                         "(if [000000]QUOTA.SYS exists, run DISKQUOTA REBUILD on VMS afterwards)");
@@ -609,7 +609,7 @@ static ods2_result_t txn_add(ods2_volume_t *vol, uint32_t lbn, const uint8_t *bl
 }
 
 /* Blocks freed inside a change are no longer the change's: a write kept for one of them must not be made at commit, when
-   the blocks may belong to something else (review 28 F1: the clusters are given to the next file at once and its content
+   the blocks may belong to something else (the clusters are given to the next file at once and its content
    is written straight to the image). Every kept write to a block of lbn .. lbn+count-1 is dropped. */
 static void txn_forget_blocks(ods2_volume_t *vol, uint32_t lbn, unsigned count)
 {
@@ -761,7 +761,7 @@ static void load_scb_volsize(ods2_volume_t *vol)
    would be the old, unsafe way) or if an earlier write to this image failed (R9-2). */
 static ods2_result_t indexf_repair_growth(ods2_volume_t *vol);
 
-/* The first change of any kind made through a write mount repairs an interrupted growth of the index file (review 28 a), not
+/* The first change of any kind made through a write mount repairs an interrupted growth of the index file, not
    only a create: once per mount, before the change's own buffer exists (it is one header and a bit). Every write path
    calls it: txn_begin() for the changes, and the ones that write without a buffer. */
 static ods2_result_t first_change(ods2_volume_t *vol)
@@ -961,7 +961,7 @@ static bool header_lbn(ods2_volume_t *vol, unsigned file_number, uint32_t *lbn_o
 }
 
 /* The header a directory entry's FID names. An entry names a file by number AND relative volume number AND
-   extended file number; finding the header by the low 16 bits alone read another file (review 8, R8-1).
+   extended file number; finding the header by the low 16 bits alone read another file.
    The file number is 24 bits (ods2_fid_number()). A relative volume number other than 0 names a file on
    another volume of a set: not supported. */
 const char ods2_stale_entry[] = "no such file: a dangling directory entry, a stale alias (the file it names was deleted; "
@@ -1899,7 +1899,7 @@ ods2_result_t ods2_find_free_file_number(ods2_volume_t *vol, unsigned start_from
         if (header_vbn(vol, n) >= efblk) {
             /* beyond the end-of-file: garbage, unless the block is mapped and holds a valid header (an extension
                header of INDEXF.SYS made by a growth that was interrupted: its slot lies past EFBLK until the next
-               create raises it; review 27 F2) */
+               create raises it) */
             if (header_vbn(vol, n) > hiblk || !ods2_read_header(vol, n, header).ok ||
                 classify_header_slot(header) != SLOT_VALID) {
                 *file_number_out = n;
@@ -1957,7 +1957,7 @@ static ods2_result_t write_indexf_header(ods2_volume_t *vol, uint8_t *indexf_hea
 static uint32_t indexf_total_blocks(const ods2_volume_t *vol);
 static ods2_result_t header_ok_for_write(const uint8_t *h, unsigned file_number);
 
-/* Whether INDEXF.SYS's last growth was interrupted (review 28 a): *hiblk_behind says the map holds more blocks than HIBLK, and
+/* Whether INDEXF.SYS's last growth was interrupted: *hiblk_behind says the map holds more blocks than HIBLK, and
    *stray_from is the one file number marked in use whose header lies beyond the map (0 if none, or if several). */
 static ods2_result_t indexf_growth_state(ods2_volume_t *vol, uint8_t *primary, bool *hiblk_behind, unsigned *stray_from)
 {
@@ -2111,7 +2111,7 @@ static bool indexf_test_nomerge(void)
 }
 
 /* The old growth rule (an extension header only when less than 4 bytes of map remain, and none to carry a pointer that does
-   not fit), to make the stuck state of review 27 F1 for tests/cli_indexf_stall_check.sh: ODS2_TEST_INDEXF=...,noreserve. */
+   not fit), to make the stuck state for tests/cli_indexf_stall_check.sh: ODS2_TEST_INDEXF=...,noreserve. */
 static bool indexf_test_noreserve(void)
 {
 #ifdef ODS2_FAULT_INJECTION
@@ -2122,7 +2122,7 @@ static bool indexf_test_noreserve(void)
 #endif
 }
 
-/* ods2v2 never creates an INDEXF.SYS extension header on its own (CORPUS 37, 38: OpenVMS V8.4 reads a volume with the headers this
+/* ods2v2 never creates an INDEXF.SYS extension header on its own (OpenVMS V8.4 reads a volume with the headers this
    code wrote but bugchecks (UNXSIGNAL in the ACP) at the first growth of INDEXF.SYS through one; with pointers in it and files
    behind it ANALYZE/DISK_STRUCTURE gives %ANALDISK-F-OPENINDEX and the files are "no such file"; VMS makes none itself). The code that makes and grows them stays for the tests, behind the fault-injection build's
    ODS2_TEST_INDEXF hook (`noext` in the hook turns it off again). Not to be switched on: VMS makes none itself. */
@@ -2203,7 +2203,7 @@ static ods2_result_t indexf_tail(ods2_volume_t *vol, const uint8_t *primary, uin
         if (count >= 65535u) return fail("INDEXF.SYS's extension header chain does not end");
         r = ods2_read_header(vol, next, tail);
         if (!r.ok) return r;
-        /* each header must be the next segment of file 1, as at mount (review 27 N1): a wrong header is never written */
+        /* each header must be the next segment of file 1, as at mount: a wrong header is never written */
         if (!extension_header_ok(tail, link, 1, ((const ods2_head_core_t *) primary)->fid.fid_seq, count + 1)) return fail("an INDEXF.SYS extension header is not the next segment of the index file");
         *tail_num = next;
         count++;
@@ -2220,7 +2220,7 @@ static void header_seal(uint8_t *h)
 }
 
 /* The total of INDEXF.SYS's extents as the cache holds them: the file's real size. FH2$L_HIBLK of the primary must say the
-   same; a growth that was interrupted between its two blocks leaves it smaller (review 27 F2), and the next growth
+   same; a growth that was interrupted between its two blocks leaves it smaller, and the next growth
    repairs it from here. */
 static uint32_t indexf_total_blocks(const ods2_volume_t *vol)
 {
@@ -2233,7 +2233,7 @@ static uint32_t indexf_total_blocks(const ods2_volume_t *vol)
 /* A header slot for the new extension header of INDEXF.SYS among the slots of the blocks just added (VBNs first_vbn up to
    first_vbn+got-1): the last one that is free in the index bitmap, is not `n` (the file number the caller is about to use),
    is no multiple of 65536 (FID_NUM 0 is "no file") and lies inside MAXFILES and the index bitmap. 0 if there is none
-   (review 27 F3). */
+. */
 static unsigned indexf_pick_slot(ods2_volume_t *vol, uint32_t first_vbn, unsigned got, unsigned n)
 {
     unsigned base = (unsigned) vol->home.cluster * 4 + vol->home.ibmapsize;
@@ -2260,7 +2260,7 @@ static unsigned indexf_pick_slot(ods2_volume_t *vol, uint32_t first_vbn, unsigne
     return 0;
 }
 
-/* VMS CRASHES AT THE FIRST GROWTH THROUGH SUCH A HEADER (CORPUS 37/38): without the test hook (indexf_ext_creation_allowed) this function never makes an
+/* VMS CRASHES AT THE FIRST GROWTH THROUGH SUCH A HEADER: without the test hook (indexf_ext_creation_allowed) this function never makes an
    extension header and never grows an index file that has one: it takes a piece for the primary header's map, or refuses with
    nothing written. The extension-header code below is for the tests only.
 
@@ -2275,7 +2275,7 @@ static unsigned indexf_pick_slot(ods2_volume_t *vol, uint32_t first_vbn, unsigne
    extension header that would carry it could not be read before the pointer that maps it. (Not measured on VMS: no
    VMS-made index file with an extension header was available.)
 
-   Crash safety (review 27 F2): the writes go in this order, and every point between them is a state that is sound or
+   Crash safety: the writes go in this order, and every point between them is a state that is sound or
    heals at the next create. (1) the new blocks are zeroed (they are only allocated: a leak); (2) the new extension
    header, not linked from anywhere yet; (3) its bit in the index bitmap (set before it is linked, so the file number is
    never handed out; a number whose slot holds a valid header is not handed out in any case); (4) when the last header is an
@@ -2313,13 +2313,13 @@ static ods2_result_t extend_indexf(ods2_volume_t *vol, uint8_t *indexf_header, u
     if (tail_num != 1 && !ext_ok) {
         /* as at f70cee8: an index file with extension headers is read, not extended (nothing is written) */
         return fail("INDEXF.SYS has extension headers and its map is full: ods2v2 does not extend an index file that has "
-                    "extension headers (VMS V8.4 crashes at the first growth of INDEXF.SYS through such a header: CORPUS 37/38)");
+                    "extension headers (VMS V8.4 crashes at the first growth of INDEXF.SYS through such a header)");
     }
     for (attempt = 0; ; attempt++) {
         uint8_t trial[512];
         if (attempt > 0 && !ext_ok) {
             /* the short piece for the last 4 bytes of map: as long as a Format 1 pointer can say (256 blocks) and a free run
-               below LBN 4,194,304 allows, at least a cluster (review 30 W1) */
+               below LBN 4,194,304 allows, at least a cluster */
             r = ods2_allocate_extent(vol, want, &lbn, &got);
         } else {
             r = ods2_allocate_blocks(vol, want, &lbn, &got);
@@ -2343,7 +2343,7 @@ static ods2_result_t extend_indexf(ods2_volume_t *vol, uint8_t *indexf_header, u
             break;
         }
         /* The pointer does not fit the last header (a Format 2 pointer needs 6 bytes; an index file stuck like this by an
-           older version, review 27 F1), or it fits and the header must get its extension header but the piece has no
+           older version), or it fits and the header must get its extension header but the piece has no
            free slot for it (a piece of one block has only the new file's own): a short piece takes a Format 1 pointer (4 bytes)
            when its blocks lie below LBN 4,194,304 (2 blocks or more, and the extension header is made in it, under the test
            hook; up to 256 blocks without it). */
@@ -2360,7 +2360,7 @@ static ods2_result_t extend_indexf(ods2_volume_t *vol, uint8_t *indexf_header, u
            maps it, and no slot is free inside the file when it needs to grow. Refused, nothing written. */
         ods2_free_blocks(vol, lbn, got);
         return fail("INDEXF.SYS's last header has no room for another extent: the index file cannot grow (ods2v2 does not "
-                    "write INDEXF.SYS extension headers: VMS V8.4 crashes at the first growth of INDEXF.SYS through such a header: CORPUS 37/38)");
+                    "write INDEXF.SYS extension headers: VMS V8.4 crashes at the first growth of INDEXF.SYS through such a header)");
     }
     need_ext = ext_ok && map_room(tail) < reserve;
     if (need_ext) {
@@ -2368,11 +2368,11 @@ static ods2_result_t extend_indexf(ods2_volume_t *vol, uint8_t *indexf_header, u
         if (slot == 0) need_ext = false;                   /* only the reserve: the next growth tries again */
     }
     {
-        /* The piece that is kept is zeroed now, not before it was known to be kept (review 28 F1: a piece zeroed in the
+        /* The piece that is kept is zeroed now, not before it was known to be kept (a piece zeroed in the
            change's buffer and then given back had its zeros written over the content of the file that was given the
            blocks next). The clusters hold whatever was in them, and header images left in free space (an earlier index
            file, a BACKUP save set kept as a file) would be seen by ANALYZE as valid headers, to be resurrected by REPAIR
-           (review 6, finding 7): zeroed before they are mapped. */
+: zeroed before they are mapped. */
         uint8_t zero[512];
         unsigned v;
         memset(zero, 0, sizeof(zero));
@@ -2479,12 +2479,12 @@ static ods2_result_t allocate_file_number(ods2_volume_t *vol, unsigned *file_num
     r = ods2_read_header(vol, 1, indexf_header);
     if (!r.ok) return r;
     /* INDEXF.SYS's own header is rewritten with a fresh checksum (and its backup with it): it must be sound
-       first (review 7, R7-4) */
+       first */
     r = header_ok_for_write(indexf_header, 1);
     if (!r.ok) return r;
 
     /* HIBLK is the size of the map (an interrupted growth of an index file with extension headers leaves it smaller:
-       review 27 F2); repaired here, with EFBLK below, before anything is built on it */
+); repaired here, with EFBLK below, before anything is built on it */
     mapped = indexf_total_blocks(vol);
     if (mapped > ods2_word_swap32(core->recattr.hiblk)) {
         core->recattr.hiblk = ods2_word_swap32(mapped);
@@ -2780,7 +2780,7 @@ ods2_result_t ods2_lookup_path(ods2_volume_t *vol, const char *path, ods2_fid_t 
     return ok();
 }
 
-/* A header read for a change (review 6, finding 4): nothing on the write path may rewrite a header with a
+/* A header read for a change: nothing on the write path may rewrite a header with a
    fresh checksum without looking at it, or the damage would be made to look right. The checksum, the level,
    the offsets in order and inside the block, room for the identification area the writers store into (a
    level 2 ident up to its revision date, a level 5 one up to its attribute date), and the FID's own file
@@ -2808,7 +2808,7 @@ static ods2_result_t load_directory(ods2_volume_t *vol, const uint8_t *dir_heade
                                     unsigned spare, uint8_t **blocks_out, unsigned *used_out);
 
 /* header_ok_for_write() for a directory that is about to be changed. A directory with an extension header
-   is refused (review 6, finding 5): store_directory moves a directory that outgrows its allocation into one
+   is refused: store_directory moves a directory that outgrows its allocation into one
    new extent and replaces only the primary header's map, so the old chain's extents would stay mapped
    after the move, and later writes would land in clusters now owned by other files. ods2v2 never makes such
    a directory (a contiguous directory has one extent), and VMS keeps them contiguous; to release the chain
@@ -2826,7 +2826,7 @@ static ods2_result_t directory_header_ok(const uint8_t *h, unsigned file_number)
 
 /* Before a name is created: ok if the directory has no such name, `exists` if it has, and the lookup's own
    failure if the directory could not be read - a read error or a bad extent is not "no such name"
-   (review 6, finding 8: the create went on and could insert a second entry with the same name). */
+   (the create went on and could insert a second entry with the same name). */
 static ods2_result_t name_available(ods2_volume_t *vol, const uint8_t *dir_header, const char *name,
                                     const char *exists)
 {
@@ -2966,7 +2966,7 @@ static ods2_result_t create_directory_impl(ods2_volume_t *vol, const uint8_t *pa
        implemented. */
     r = ods2_allocate_blocks(vol, vol->home.cluster, &content_lbn, &content_blocks);
     if (!r.ok) {
-        /* the file number was taken first: give it back (review 6, finding 6; a full volume is the usual
+        /* the file number was taken first: give it back (a full volume is the usual
            way to get here) */
         mark_index_bitmap(vol, file_number, false);
         return r;
@@ -2990,14 +2990,14 @@ static ods2_result_t create_directory_impl(ods2_volume_t *vol, const uint8_t *pa
     spec.extents = &extent;
     spec.extent_count = 1;
     spec.hiblk = content_blocks;
-    spec.highwater = content_blocks + 1; /* the whole allocation is written, below: HIBLK + 1, as VMS makes a directory at both levels (CORPUS 53) */
+    spec.highwater = content_blocks + 1; /* the whole allocation is written, below: HIBLK + 1, as VMS makes a directory at both levels */
     /* every directory VMS made has FFBYTE 0 and EFBLK one past its last block in use: ODS-5 (V8.4,
        ODS5_FORMAT_NOTES.md 11) and ODS-2 (the ODS2T corpus volumes on V8.4, V7.3-2 and VAX V7.3: EFBLK 2,
        FFBYTE 0 for a one-block directory). ods2v2 used to write EFBLK 1 / FFBYTE 2 ("the sentinel only")
        on ODS-2. */
     spec.efblk = 2;
     spec.ffbyte = 0;
-    /* a directory made in one with a default version limit passes it on (AXP1SYS: 114 of 114 directories under a
+    /* a directory made in one with a default version limit passes it on (a VMS-made Alpha system disk: 114 of 114 directories under a
        default of 3 carry 3), a directory in one without gets none */
     spec.versions = parent_core->recattr.versions;
 
@@ -3019,7 +3019,7 @@ static ods2_result_t create_directory_impl(ods2_volume_t *vol, const uint8_t *pa
         }
     }
 
-    /* The content first, then the header, then the entry (review 6, finding 6): whatever an interruption or
+    /* The content first, then the header, then the entry: whatever an interruption or
        a failure leaves is a number and some clusters nothing refers to, never a valid directory header
        over a block that is not a directory block. The blocks are written through the header in memory. */
     memset(content_block, 0, sizeof(content_block));
@@ -3029,7 +3029,7 @@ static ods2_result_t create_directory_impl(ods2_volume_t *vol, const uint8_t *pa
     if (!r.ok) goto undo;
     {
         /* the rest of the allocation as zeros at BOTH levels, so that HIGHWATER = HIBLK + 1 (as VMS makes a directory) tells the truth: with a cluster over 1 the
-           blocks after the first hold whatever a deleted file left there, and a stored HIGHWATER over them says "written" (review 56 F1: this was under
+           blocks after the first hold whatever a deleted file left there, and a stored HIGHWATER over them says "written" (this was under
            `if (vol->ods5)` while the HIGHWATER already was HIBLK + 1 at ODS-2) */
         unsigned v;
         memset(content_block, 0, sizeof(content_block));
@@ -3102,7 +3102,7 @@ static ods2_result_t write_extents(ods2_volume_t *vol, const ods2_extent_t *exte
                         "size): nothing is written there");
         }
         if (vol->txn != NULL) {
-            /* the allocator must not have handed out blocks freed in this still open change (review 40 F1: the oldest version's
+            /* the allocator must not have handed out blocks freed in this still open change (the oldest version's
                clusters were overwritten before the commit): refused here, before the first byte goes out */
             size_t k;
             for (k = 0; k < vol->txn->nfreed; k++) {
@@ -3675,7 +3675,7 @@ typedef struct {
 static bool is_reserved_file(const ods2_volume_t *vol, unsigned dir_file_number, const char *name, unsigned file_number);
 static ods2_result_t dir_name_info(ods2_volume_t *vol, const uint8_t *dir_header, const char *name, dir_name_info_t *info);
 
-/* Does [000000]QUOTA.SYS exist (any version)? 1 yes, 0 no, -1 the master directory could not be read to look (a damaged record, a read error: review 74 F1). *number gets its file number (0 when the entry
+/* Does [000000]QUOTA.SYS exist (any version)? 1 yes, 0 no, -1 the master directory could not be read to look (a damaged record, a read error). *number gets its file number (0 when the entry
    names no valid file ID). */
 static int quota_lookup(ods2_volume_t *vol, unsigned *number)
 {
@@ -3702,7 +3702,7 @@ static bool quota_file_protected(ods2_volume_t *vol, unsigned dir_file_number, c
     if (name != NULL && quota_name(dir_file_number, name)) return true;
     if (file_number == 0) return false;
     {
-        /* review 75 R1: by what the file's own header says, too: its name is QUOTA.SYS and its back link is the master directory. This holds when the lookup in a damaged master directory cannot tell
+        /* by what the file's own header says, too: its name is QUOTA.SYS and its back link is the master directory. This holds when the lookup in a damaged master directory cannot tell
            the quota file's number (and for any alias entry of it). */
         uint8_t qh[512];
         if (ods2_read_header(vol, file_number, qh).ok && entry_is_primary(4, qh, "QUOTA.SYS", 0, false)) return true;
@@ -3716,19 +3716,19 @@ static bool quota_file_protected(ods2_volume_t *vol, unsigned dir_file_number, c
 static ods2_result_t insert_new_version(ods2_volume_t *vol, unsigned dir_file_number, const char *name, uint16_t version,
                                         ods2_fid_t fid, uint8_t extra_flags);
 
-/* Which version a create makes (PLAN_WRITE_OPS item 1; CORPUS 49 on VAX V7.3, 49.8 on V8.4). `name` holds the normalized name on entry and,
+/* Which version a create makes (PLAN_WRITE_OPS item 1, on VAX V7.3 and V8.4). `name` holds the normalized name on entry and,
    if the directory has the name already, the name as the directory stores it (the first stored case wins on ODS-5) on return.
    version_req 0: highest + 1 (1 for a new name); n: that version if it is free, %RMS-E-FEX if it is not. A version above 32767 is
    refused (%RMS-E-CRE, %SYSTEM-W-BADFILEVER). *drop_out is the one old version the entry's version limit makes the create remove, or 0:
    it is NOT removed here. The create makes the new file from space and a header slot that were free before the change began, writes
    it, and only then removes that version, in the same change, as VMS does (the new version gets a new header, the freed slot goes to
-   the next create: CORPUS 49.1 C4). Removing it first let the allocator give the new file its clusters, which were written before the
-   commit: an interrupted change left a listed version holding the new file's bytes (review 40 F1).
+   the next create). Removing it first let the allocator give the new file its clusters, which were written before the
+   commit: an interrupted change left a listed version holding the new file's bytes.
    With the limit reached (the count is the limit or more) exactly ONE version goes, the lowest, however far over the limit the name is: VMS
    makes the new version and deletes one, so the count stays and the excess is never trimmed; SET FILE/VERSION_LIMIT deletes nothing
-   (CORPUS 49.9, VAX V7.3 and V8.4). Refused, changing nothing: a version the limit would delete at once (an explicit one below all the
+   (VAX V7.3 and V8.4). Refused, changing nothing: a version the limit would delete at once (an explicit one below all the
    kept ones: not measured). *prev_out is the file of the highest existing version: the new version takes its owner and protection. */
-/* The rules a new version of an existing name follows, shared by COPY (choose_version) and RENAME (review 67 F1 and S2: RENAME had its own copy, without the first two refusals). */
+/* The rules a new version of an existing name follows, shared by COPY (choose_version) and RENAME (and S2: RENAME had its own copy, without the first two refusals). */
 
 /* A directory, or one of the volume's own files, is not given a new version: its entry stays the first one of the name and the rest would be out of reach (RENAME A.TXT SUB.DIR made SUB.DIR;2) */
 static ods2_result_t version_target_ok(ods2_volume_t *vol, unsigned dir_number, const char *name, const dir_name_info_t *info)
@@ -3767,14 +3767,14 @@ static ods2_result_t next_version(const dir_name_info_t *info, int version_req, 
 }
 
 /* The version the name's version limit removes when version `v` is added: none (*drop_out 0) unless the limit is 1 to 32766 and the count would pass it; exactly ONE goes, the lowest, even
-   when the name is over its limit (CORPUS 49.9, 66.1). Refused: a version below all the kept ones (it would go at once). */
+   when the name is over its limit. Refused: a version below all the kept ones (it would go at once). */
 static ods2_result_t version_limit_drop(const dir_name_info_t *info, unsigned v, bool has_removed, unsigned removed, unsigned *drop_out)
 {
     /* `removed`: the version a RENAME of this name's own version takes out as it puts `v` in (the count does not grow); 0 for COPY and a RENAME of another name (one more version) */
     unsigned after = info->count + (has_removed ? 0 : 1);
     unsigned a, b;
     *drop_out = 0;
-    /* a name with a version number that is not usable (0, over 32767, or two alike: a damaged directory) is not pruned: the lowest number is not a version VMS would call lowest (review 67 R1: E.TXT stored
+    /* a name with a version number that is not usable (0, over 32767, or two alike: a damaged directory) is not pruned: the lowest number is not a version VMS would call lowest (E.TXT stored
        ;2 ;1 ;0 with the limit 2 lost ;1 to a COPY, because 0 stood for "nothing removed") */
     for (a = 0; a < info->count; a++) {
         if (info->versions[a] == 0 || info->versions[a] > ODS2_MAX_VERSION) return ok();
@@ -3782,14 +3782,14 @@ static ods2_result_t version_limit_drop(const dir_name_info_t *info, unsigned v,
     }
     if (info->exists && info->verlimit >= 1 && info->verlimit < ODS2_MAX_VERSION && after > info->verlimit) {
         unsigned lowest = v, k;
-        /* H1 (review 66 F1): the version the limit drops is chosen by NUMBER; on a name stored out of order VMS goes by the stored order (CORPUS 66.4), so a number could be the wrong file: refused,
-           even with an explicit version (X stored ;1 ;2 ;3 with limit 3, COPY f X.TXT;5 deleted ;1 silently). The one place for COPY and RENAME (review 67 S2). */
+        /* H1: the version the limit drops is chosen by NUMBER; on a name stored out of order VMS goes by the stored order, so a number could be the wrong file: refused,
+           even with an explicit version (X stored ;1 ;2 ;3 with limit 3, COPY f X.TXT;5 deleted ;1 silently). The one place for COPY and RENAME. */
         for (k = 1; k < info->count; k++) {
             if (info->versions[k] >= info->versions[k - 1]) {
                 return fail("the versions of this name are stored out of order (BAD_VERSORDER) and its version limit would delete one: no new version is made");
             }
         }
-        /* exactly ONE goes, the lowest after the change, even when the name is over its limit (CORPUS 49.9, 66.1; 67.4: a rename to another version of the same name prunes the lowest versions
+        /* exactly ONE goes, the lowest after the change, even when the name is over its limit (a rename to another version of the same name prunes the lowest versions
            after the rename when the file's limit is below the count, and nothing while the count is within it) */
         for (k = 0; k < info->count; k++) if (!(has_removed && info->versions[k] == removed) && info->versions[k] < lowest) lowest = info->versions[k];
         if (lowest == v) return fail("the version limit of the name would delete this version at once (it is below all the versions kept): not made");
@@ -3832,7 +3832,7 @@ static ods2_result_t choose_version(ods2_volume_t *vol, const uint8_t *parent_he
     r = version_target_ok(vol, dir_number, name, &info);
     if (!r.ok) { free(info.versions); return r; }
     if (version_req == 0) {
-        /* H1 (CORPUS 66.4): a name whose versions are stored out of order gets no new version by "highest + 1" (VMS makes a second ;2 beside the stored ;1 ;2 ;3; here the highest number
+        /* H1: a name whose versions are stored out of order gets no new version by "highest + 1" (VMS makes a second ;2 beside the stored ;1 ;2 ;3; here the highest number
            and the lowest number that a limit would drop would be taken by number, against the stored order that VMS follows): refused, changing nothing; ;n names the version */
         unsigned k;
         for (k = 1; k < info.count; k++) {
@@ -3856,7 +3856,7 @@ static ods2_result_t choose_version(ods2_volume_t *vol, const uint8_t *parent_he
     /* the version limit of the entry: 0 and 32767 are no limit */
     r = version_limit_drop(&info, v, false, 0, drop_out);
     if (r.ok && *drop_out != 0 && vol->ncreate_protect != 0) {
-        /* review 77 O1: the version the limit removes may be a file the running command (IMPORT) made: refused for this file, before any write */
+        /* the version the limit removes may be a file the running command (IMPORT) made: refused for this file, before any write */
         ods2_fid_t vf;
         if (ods2_lookup_name_version(vol, parent_header, name, (int) *drop_out, &vf, NULL).ok) {
             unsigned pi;
@@ -4068,7 +4068,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
     spec.maxrec = attrs->maxrec;
     spec.no_access_date = (special != 0); /* VMS leaves a symbolic link's access date unset */
     if (have_prev) {
-        /* CORPUS 49.9 (VAX V7.3, V8.4 ODS-2 and ODS-5): the protection of a new version is that of the highest version before it, whatever
+        /* (VAX V7.3, V8.4 ODS-2 and ODS-5): the protection of a new version is that of the highest version before it, whatever
            the process default or the directory's default-protection ACE (which applies to a new name only); this process acts as a privileged
            one, whose new version keeps the previous version's owner too (an unprivileged VMS user who is not the volume owner would get
            their own UIC). No %RMS-E-PRV refusal: a privileged process is not refused. */
@@ -4085,7 +4085,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
        attributes are copied into extension headers too. */
     spec.hiblk = (uint32_t) total_allocated;
     /* every allocated block is written (zero-filled past the data, write_extents), and the stored HIGHWATER is HIBLK + 1, as the files VMS's DCL makes have it
-       at both levels (follow-up b; CORPUS 49 to 56: all 2,644 user files of the VMS-made ODS-2 volumes; DUMP/HEADER prints the stored value minus 1). ods2v2 wrote 0 at
+       at both levels (follow-up b: all 2,644 user files of the VMS-made ODS-2 volumes; DUMP/HEADER prints the stored value minus 1). ods2v2 wrote 0 at
        level 2 before. */
     spec.highwater = (uint32_t) total_allocated + 1;
     /* End-of-file mark per spec 6.1.5/6.1.6, in the preferred form
@@ -4098,7 +4098,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
     spec.efblk = (uint32_t) (content_len / 512) + 1;
     spec.ffbyte = (uint16_t) (content_len % 512);
     /* No characteristics on a file at either level: the files VMS makes (DCL, COPY of a file that does not have it) never carry FH2$M_CONTIG, even those in one piece
-       (the VMS-made ODS-2 volumes; CORPUS 56.4: a CONTIG file makes VMS's COPY and BACKUP fail or warn (%COPY-W-CBT, %BACKUP-E-NONCONTIG) where free space is
+       (the VMS-made ODS-2 volumes: a CONTIG file makes VMS's COPY and BACKUP fail or warn (%COPY-W-CBT, %BACKUP-E-NONCONTIG) where free space is
        fragmented, and APPEND clears the flag). ods2v2 set it on a file of one piece at level 2 before (follow-up b). */
     spec.filechar = 0;
     snprintf(ident, sizeof(ident), "%s;%u", name, new_version);
@@ -4109,7 +4109,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
        disk. Each extension header has its own FID, its segment
        number, and a back link to the primary header (spec 3.5.2.16). */
     {
-    /* The record attributes of an extension header (follow-up d item 6; CORPUS 61: ods5-vms3's COPY into mixed-size holes, V8.4 and VAX V7.3, ODS-2 and ODS-5, byte-identical, and the
+    /* The record attributes of an extension header (follow-up d item 6: a VMS COPY into mixed-size holes, V8.4 and VAX V7.3, ODS-2 and ODS-5, byte-identical, and the
        APPEND that grows only the last extension header): the primary's RTYPE, RATTRIB, RSIZE and MAXREC, and HIBLK 0, EFBLK 1, FFBYTE 0, stored HIGHWATER 1; the primary header alone
        holds the file's size. (The extension headers of a file VMS GREW by one-block extends hold RSIZE 0 and the blocks the primary maps as HIBLK: ods2v2 makes its headers in one go,
        as COPY does.) ods2v2 wrote the whole file's size in every header before. */
@@ -4231,7 +4231,7 @@ static bool below_highwater(const uint8_t *header, unsigned vbn)
 /* A directory's end-of-file as VMS keeps it: one block past the last block in use, byte 0. ods2v2 used to
  * write EFBLK 1 / FFBYTE 2 on ODS-2 ("the sentinel only"); OpenVMS VAX V7.3 copies the parent's FFBYTE into
  * the directory CREATE/DIRECTORY makes in it, so that child got EOF (2,2): a second block of two bytes
- * that is not a directory block (ANALYZE: BAD_DIRSIZE, BAD_DIRTYPE; SYSTEM-W-BADIRECTORY; batch phvs2-w1).
+ * that is not a directory block (ANALYZE: BAD_DIRSIZE, BAD_DIRTYPE; SYSTEM-W-BADIRECTORY).
  * Writing to such a directory puts its end-of-file right. */
 static bool dir_eof_standard(const uint8_t *dir_header, unsigned used)
 {
@@ -4315,7 +4315,7 @@ static ods2_result_t store_directory(ods2_volume_t *vol, unsigned dir_file_numbe
             if (!r.ok) return r;
         }
         /* the blocks no longer in use are cleared AFTER the header moves the end of file back (below): cleared first, an interruption left the last block
-           inside the end of file all zeros (review 48 N10). Until the header is written they hold copies of names the blocks before them hold too (or, when no
+           inside the end of file all zeros. Until the header is written they hold copies of names the blocks before them hold too (or, when no
            block moved, the names of the entries that are gone: still listed once, in the block that is still in use). */
         drop_from = used;
         drop_to = old_used;
@@ -4429,7 +4429,7 @@ static ods2_result_t load_directory(ods2_volume_t *vol, const uint8_t *dir_heade
        block inside its EOF. They are dropped from `used`, so that a write puts the end-of-file right (the
        directory's own block 1 stays, and carries the marker) instead of keeping or moving a zero block. */
     while (used > 1 && blocks[(size_t) (used - 1) * 512] == 0 && blocks[(size_t) (used - 1) * 512 + 1] == 0) used--;
-    /* A directory is changed only if every block of it is well formed (review 6, finding 3): a record whose
+    /* A directory is changed only if every block of it is well formed: a record whose
        name count or size runs past its block would be read, shifted or split on trust. */
     for (v = 0; v < used; v++) {
         if (!ods2_dir_block_ok(blocks + (size_t) v * 512, 512)) {
@@ -4466,7 +4466,7 @@ ods2_result_t ods2_insert_into_directory(ods2_volume_t *vol, unsigned dir_file_n
 /* What the directory held in `blocks` has of `name`: *dup says it has `version` already, *lowest is the lowest version of the name
    there (0 when it has none). A directory of ODS2_DIR_BSEARCH_MIN blocks or more is searched by halving, which finds nothing in
    one that is not in the order the search expects (damage, another tool): a lookup that missed would let a create add a second
-   entry of the name (review 27 N5). The insert holds the whole directory already, so this costs one more pass over it. */
+   entry of the name. The insert holds the whole directory already, so this costs one more pass over it. */
 static void loaded_directory_name_state(const ods2_volume_t *vol, const uint8_t *blocks, unsigned used, const char *name,
                                         uint16_t version, bool *dup, unsigned *lowest)
 {
@@ -4528,7 +4528,7 @@ static ods2_result_t insert_into_directory_vl(ods2_volume_t *vol, unsigned dir_f
                         "the directory out of order?)");
         }
         /* The record goes after the records of its name, so it is stored last: that is newest first only when its version
-           is lower than every version there (review 28 b). A directory with the versions the other way round makes VMS and
+           is lower than every version there. A directory with the versions the other way round makes VMS and
            this program's own lookup of the highest version read the wrong file. */
         if (lowest != 0 && version >= lowest) {
             free(blocks);
@@ -4575,7 +4575,7 @@ static ods2_result_t insert_into_directory_vl(ods2_volume_t *vol, unsigned dir_f
 /* ---- versions of a name that already has entries: COPY to a new version (PLAN_WRITE_OPS item 1) ---- */
 
 /* What a directory holds of one name: its versions newest first (as stored), the version limit of its first record, and the name as the
-   first record stores it (on an ODS-5 volume the first stored case wins: Abc.txt stays Abc.txt when ABC.TXT is created, CORPUS 49.8 C9).
+   first record stores it (on an ODS-5 volume the first stored case wins: Abc.txt stays Abc.txt when ABC.TXT is created).
    `versions` is allocated here; free it. */
 static ods2_result_t dir_name_info(ods2_volume_t *vol, const uint8_t *dir_header, const char *name, dir_name_info_t *info)
 {
@@ -4620,7 +4620,7 @@ static ods2_result_t dir_name_info(ods2_volume_t *vol, const uint8_t *dir_header
 }
 
 /* Adds version `version` of a name that has records already, in the place the order wants: in front of the first record when it is the
-   highest (the usual COPY: a pair at the front of the existing record, as VMS does, CORPUS 49 C1), between or after the others otherwise;
+   highest (the usual COPY: a pair at the front of the existing record, as VMS does), between or after the others otherwise;
    a block with no room is split. `name` is the name as stored. Fails, changing nothing, when the version exists. */
 static ods2_result_t insert_new_version(ods2_volume_t *vol, unsigned dir_file_number, const char *name, uint16_t version,
                                         ods2_fid_t fid, uint8_t extra_flags)
@@ -4761,7 +4761,7 @@ static ods2_result_t set_entry_version_limit_impl(ods2_volume_t *vol, unsigned d
 
     *changed = 0;
     if (!vol->writable) return not_writable(vol);
-    if (quota_name(dir_file_number, name)) return fail(QUOTA_FILE_TEXT);        /* review 74 N1: the entry's version limit is the quota file's too */
+    if (quota_name(dir_file_number, name)) return fail(QUOTA_FILE_TEXT);        /* the entry's version limit is the quota file's too */
     r = ods2_read_header(vol, dir_file_number, dir_header);
     if (!r.ok) return r;
     r = directory_header_ok(dir_header, dir_file_number);
@@ -4843,15 +4843,15 @@ static ods2_result_t set_stream_record_sizes_impl(ods2_volume_t *vol, ods2_fid_t
     return r;
 }
 
-/* SET FILE/PROTECTION and /OWNER_UIC (PLAN_WRITE_OPS item 4; CORPUS 49.4, 49.7, 49.8 on VAX V7.3 and V8.4 ODS-2 and ODS-5): the primary header is
-   changed, in one block write, and an owner change also goes into every extension header (CORPUS 56.2; see set_file_security_impl). FH2$W_FILEPROT and FH2$L_FILEOWNER (member, group) are the named fields only. Every successful change adds 1 to the
+/* SET FILE/PROTECTION and /OWNER_UIC (PLAN_WRITE_OPS item 4 on VAX V7.3 and V8.4 ODS-2 and ODS-5): the primary header is
+   changed, in one block write, and an owner change also goes into every extension header (see set_file_security_impl). FH2$W_FILEPROT and FH2$L_FILEOWNER (member, group) are the named fields only. Every successful change adds 1 to the
    revision number, even when the value is the one the file had; the date that moves is the revision date in a level 2 header (also the reserved files'
    on an ODS-5 volume) and the attribute change date in a level 5 header (its revision date, the data modification date, stays); the access date
    is not touched. The header's checksum is made again. The reserved files take a protection change (measured: INDEXF.SYS, BITMAP.SYS and the master
    directory accepted it, the revision number going up by 1); an owner change on one is refused (measured only for INDEXF.SYS, where VMS refuses it
    because the file is open). */
 /* A header that was revised (SET FILE, RENAME): the revision number +1 and the date the level sets: ODS-2 the revision date, ODS-5 the last attribute change date (the ODS-5 revision date
-   stays: CORPUS 65.1). The caller recomputes the checksum. */
+   stays). The caller recomputes the checksum. */
 static void header_revise(uint8_t *h)
 {
     const ods2_head_core_t *core = (const ods2_head_core_t *) h;
@@ -4893,7 +4893,7 @@ static ods2_result_t set_file_security_impl(ods2_volume_t *vol, ods2_fid_t fid, 
                     "INDEXF.SYS, where it is refused (the file is open)");
     }
     if (what & ODS2_SETSEC_OWNER) {
-        /* CORPUS 56.2 (OpenVMS Alpha V8.4, ODS-2 and ODS-5): VMS writes the new owner into EVERY extension header of the file too, and leaves their FILEPROT alone
+        /* (OpenVMS Alpha V8.4, ODS-2 and ODS-5): VMS writes the new owner into EVERY extension header of the file too, and leaves their FILEPROT alone
            (a protection change touches the primary header only). Each is checked as the next segment of this file (number, sequence, segment number, back link,
            checksum) before it is changed, and a chain that cannot be followed refuses the whole change: nothing is written (the writes are held in memory until the
            change ends). The extension headers go first and the primary header, written last, is the one the owner is read from: an interrupted change shows the old
@@ -4943,7 +4943,7 @@ static ods2_result_t set_file_security_impl(ods2_volume_t *vol, ods2_fid_t fid, 
 ods2_result_t ods2_set_file_security(ods2_volume_t *vol, ods2_fid_t fid, unsigned what, uint16_t prot, uint16_t group, uint16_t member)
 {
     ods2_result_t r;
-    if (vol->writable && quota_file_protected(vol, 0, NULL, ods2_fid_number(fid))) return fail(QUOTA_FILE_TEXT);     /* review 74 N1: DISKQUOTA owns QUOTA.SYS */
+    if (vol->writable && quota_file_protected(vol, 0, NULL, ods2_fid_number(fid))) return fail(QUOTA_FILE_TEXT);     /* DISKQUOTA owns QUOTA.SYS */
     TXN_BEGIN_OR_RETURN(vol);
     r = set_file_security_impl(vol, fid, what, prot, group, member);
     return txn_end(vol, r);
@@ -5049,7 +5049,7 @@ ods2_result_t ods2_assign_partial_cluster(ods2_volume_t *vol, bool *changed)
 
 /* SET VOLUME/GEOMETRY: the disk geometry the storage control block records (BITMAP.SYS VBN 1: sectors, tracks,
    cylinders = ceil(VOLSIZE / (sectors * tracks)), BLKSIZE 1, checksum). OpenVMS VAX V7.3 takes an SCB as valid only
-   if it records the geometry of the device the volume is on (measured: scb1, PHVS2), so an image made for one device
+   if it records the geometry of the device the volume is on (measured on a real VAX), so an image made for one device
    is fitted to another with this. Nothing else changes. */
 static ods2_result_t set_volume_geometry_impl(ods2_volume_t *vol, uint32_t sectors, uint32_t tracks)
 {
@@ -5119,7 +5119,7 @@ ods2_result_t ods2_free_blocks(ods2_volume_t *vol, uint32_t lbn, unsigned block_
                     "ods2_allocate_blocks() returned)");
     }
     /* remembered for write_extents(): see struct ods2_txn. The guard must never silently stop remembering: when the list cannot grow the change
-       is refused here, before anything is freed (review 42: fail closed) */
+       is refused here, before anything is freed (fail closed) */
     if (vol->txn != NULL && !txn_note_free(vol->txn, lbn, block_count)) {
         return fail("out of memory remembering the blocks freed in this change: the change is refused, nothing is written");
     }
@@ -5176,7 +5176,7 @@ ods2_result_t ods2_free_blocks(ods2_volume_t *vol, uint32_t lbn, unsigned block_
             if (!r.ok) return r;
         }
     }
-    /* the blocks are free now: a write kept for them is not made at commit (review 29 N1: after the checks and the bits) */
+    /* the blocks are free now: a write kept for them is not made at commit (after the checks and the bits) */
     txn_forget_blocks(vol, lbn, block_count);
     /* the cache of the bitmap follows (the hint moves down to the first cluster freed) */
     if (vol->bm_valid) {
@@ -5256,7 +5256,7 @@ static ods2_result_t remove_directory_entry(ods2_volume_t *vol, unsigned dir_fil
     return ok();
 }
 
-/* ---- RENAME in one directory (PLAN_WRITE_OPS item 5, step 1; CORPUS 65, 66; RENAME-PROPOSAL.md, review 65) ---- */
+/* ---- RENAME in one directory (PLAN_WRITE_OPS item 5, step 1; RENAME-PROPOSAL.md) ---- */
 
 static bool fid_equal(ods2_fid_t a, ods2_fid_t b)
 {
@@ -5295,11 +5295,11 @@ static bool back_link_directory_has_no_entry(ods2_volume_t *vol, const uint8_t *
     return dir_entries_of_file(vol, bh, fid, &left) && left == 0;
 }
 
-/* Is the entry (name;version) of directory `dir_number` the file's PRIMARY entry? VMS's rule, exactly (CORPUS 67.3, 68.3, 69): the header's back link is this directory AND the header's name equals the
+/* Is the entry (name;version) of directory `dir_number` the file's PRIMARY entry? VMS's rule, exactly: the header's back link is this directory AND the header's name equals the
    entry's name (and the version too when `with_version`: a HARDLINKS volume). Nothing else: in the state a RENAME that was stopped after its header write leaves (one entry P, the header naming Q) the
    entry P is NOT primary: VMS (V8.4 both levels, VAX V7.3) treats it as an alias, so DELETE P removes the entry only (the file stays allocated in no directory: ANALYZE says LOSTHEADER, /REPAIR puts it in
    SYSLOST), RENAME P R leaves the header untouched and RENAME P Q finishes cleanly (no revision bump); ods2v2 does the same (the first idea, an extension that read that entry as the file's own, is gone:
-   CORPUS 69 shows VMS does not, and it also let `LINK X P` then `DELETE X` free the file with P dangling: review 67 G1). */
+ shows VMS does not, and it also let `LINK X P` then `DELETE X` free the file with P dangling). */
 static bool entry_is_primary(unsigned dir_number, const uint8_t *header, const char *name, unsigned version, bool with_version)
 {
     const ods2_head_core_t *core = (const ods2_head_core_t *) header;
@@ -5321,7 +5321,7 @@ static ods2_result_t rename_write_header(ods2_volume_t *vol, unsigned number, od
     return ods2_write_header(vol, number, h);
 }
 
-/* ---- RENAME of a directory (step 3; CORPUS 65.3, 66.3; reviews 65 C4, 71) ---- */
+/* ---- RENAME of a directory (step 3, 71) ---- */
 
 #define IDR_MESSAGE "%RENAME-E-OPENIN, error opening the directory as input; -RMS-E-IDR, invalid directory rename operation (a directory cannot be moved under itself)"
 
@@ -5522,7 +5522,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
 
     /* the target name as a new file's name is made (the same checks, the on-disk form) */
     {
-        static char nmsg[400];            /* static: the message outlives this call; it says whose fault it is: the NEW name's (review 67 N2) */
+        static char nmsg[400];            /* static: the message outlives this call; it says whose fault it is: the NEW name's */
         const char *why = NULL;
         if (vol->ods5) {
             why = ods5_check_new_name(dst_name);
@@ -5540,7 +5540,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
         }
     }
 
-    /* the source: the entry as the directory stores it; the stored order is followed (H1, CORPUS 66.4): a version selector that is not explicit on a name out of order is refused */
+    /* the source: the entry as the directory stores it; the stored order is followed (H1): a version selector that is not explicit on a name out of order is refused */
     r = dir_name_info(vol, dir_header, src_name, &si);
     if (!r.ok) return r;
     if (!si.exists) {
@@ -5567,7 +5567,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     r = ods2_read_header_fid(vol, src_fid, h);
     if (!r.ok) return r;
     if (!ods2_header_is_file(h, src_fid)) return fail("the entry's file header is not a file header: damaged, not renamed");
-    if (number == 4 && (core->filechar & 0x2000u)) return fail(IDR_MESSAGE);                 /* the master directory: IDR on VMS (CORPUS 66.3) */
+    if (number == 4 && (core->filechar & 0x2000u)) return fail(IDR_MESSAGE);                 /* the master directory: IDR on VMS */
     if (is_reserved_file(vol, src_dir_number, src_stored, number)) {
         return fail("%RENAME-E-OPENIN, error opening the file as input; -RMS-F-RMV, ACP remove function failed; -SYSTEM-F-NOPRIV, insufficient privilege or object protection violation "
                     "(a reserved file: V8.4 refuses it; the VAX allows the volume owner)");
@@ -5595,9 +5595,9 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
             if (dwhy != NULL) { static char dm2[200]; snprintf(dm2, sizeof(dm2), "the new name is not a valid directory name: %s: not renamed", dwhy); return fail(dm2); }
         }
         snprintf(dst_norm + strlen(base), sizeof(dst_norm) - strlen(base), ".DIR");
-        /* the master directory: IDR (66.3); the other reserved files were refused above */
+        /* the master directory: IDR; the other reserved files were refused above */
         if (number == 4) return fail(IDR_MESSAGE);
-        /* the entry: the primary one, an alias entry (refused) or the only entry of a directory whose back link is dead (adopted, review 71 C2) */
+        /* the entry: the primary one, an alias entry (refused) or the only entry of a directory whose back link is dead (adopted) */
         prim_dir = entry_is_primary(src_dir_number, h, src_stored, sv, false);
         no_primary_dir = (core->backlink.fid_num == 0 && core->backlink.fid_nmx == 0) || (core->backlink.fid_num == 0xFFFF && core->backlink.fid_nmx == 0xFF);
         if (!prim_dir && !no_primary_dir) {
@@ -5745,7 +5745,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     }
     if (!resumed) {
         bool exists;
-        /* the target name is held by a directory or is a reserved file: no new version of it (review 67 F1; the same two refusals as COPY) */
+        /* the target name is held by a directory or is a reserved file: no new version of it (the same two refusals as COPY) */
         if (is_dir && di.exists) { free(di.versions); return fail("this name exists in the target directory: a directory is not given another version of a name: not renamed"); }
         r = version_target_ok(vol, dst_dir_number, dst_norm, &di);
         if (!r.ok) { free(di.versions); return r; }
@@ -5757,18 +5757,18 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
             snprintf(msg, sizeof(msg), "%%RENAME-E-OPENOUT, error opening the target as output; -RMS-E-ENT, ACP enter function failed; -SYSTEM-W-DUPFILENAME, duplicate file name: %s;%u", dst_norm, v);
             return fail(msg);
         }
-        /* the limit of the target name: one more version for another name (exactly one goes, the lowest, CORPUS 66.1); for another version of the SAME name the count stays and the file's limit
-           prunes only when it is below the count (CORPUS 67.4, review 67 F2): the lowest version after the rename goes */
+        /* the limit of the target name: one more version for another name (exactly one goes, the lowest); for another version of the SAME name the count stays and the file's limit
+           prunes only when it is below the count: the lowest version after the rename goes */
         r = version_limit_drop(&di, v, same_name, same_name ? sv : 0, &drop_version);
         if (!r.ok) { free(di.versions); return r; }
         if (drop_version != 0) {
-            /* review 69 F1 (data loss): the version the limit removes may be another entry of THIS file (an alias made with LINK, or the entry a stopped move left in the target directory): that entry is the
+            /* (data loss): the version the limit removes may be another entry of THIS file (an alias made with LINK, or the entry a stopped move left in the target directory): that entry is the
                primary one by the rule (no version compared without HARDLINKS), so removing it deletes the file that is being renamed. Refused before any write. */
             ods2_fid_t df;
             unsigned links_now = h[ODS5_FH2_LINKCOUNT] | (h[ODS5_FH2_LINKCOUNT + 1] << 8);
-            /* on a HARDLINKS volume with a link count of 2 or more the prune only takes the entry out and lowers the count (VMS too, CORPUS 70): the file stays and the rename goes on. As DELETE does, only
+            /* on a HARDLINKS volume with a link count of 2 or more the prune only takes the entry out and lowers the count (VMS too): the file stays and the rename goes on. As DELETE does, only
                for a level-5 header (a level-2 header on such a volume has no link count: its delete takes the whole file) */
-            /* the broad rule (review 70 recheck G1, G2): whenever the pruned entry is another entry of this file the rename is refused, except where the prune provably only lowers a link count (a HARDLINKS
+            /* the broad rule (G2): whenever the pruned entry is another entry of this file the rename is refused, except where the prune provably only lowers a link count (a HARDLINKS
                volume, a level-5 header, a count of 2 or more). Whether the pruned entry would be the file's primary one is not asked: a count that is too low or a name that cannot be read made the narrower
                rule lose files */
             bool hl5 = hardlinks && (core->struclev >> 8) == ODS5_LEVEL_5;
@@ -5778,19 +5778,19 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
                 snprintf(msg, sizeof(msg), "the version limit of %s would remove version %u, which is another entry of this same file; refused to keep the file safe (removing it can delete the file, and the entry this rename makes (%s;%u) would point at nothing): not renamed", dst_norm, drop_version, dst_norm, v); 
                 return fail(msg);
             }
-            /* review 77: a file the command renames (the whole match list of a wildcard RENAME) is never the victim of the limit's prune: refused for THIS file before any write, whatever the command expected. The
+            /* a file the command renames (the whole match list of a wildcard RENAME) is never the victim of the limit's prune: refused for THIS file before any write, whatever the command expected. The
                victim's file is looked up here, where the version is known: an alias entry already at the target, a file that an earlier rename of the same command put there, a version the command's own
-               count missed. (No HARDLINKS exemption: review 77 R1.) */
+               count missed. (No HARDLINKS exemption:.) */
             if (nprotect != 0 && ods2_lookup_name_version(vol, dst_header, dst_norm, (int) drop_version, &df, NULL).ok) {
                 unsigned pi;
                 for (pi = 0; pi < nprotect; pi++) {
                     if (ods2_fid_number(protect[pi]) == ods2_fid_number(df) && protect[pi].fid_seq == df.fid_seq) break;
                 }
                 if (pi < nprotect) {
-                    /* no HARDLINKS exemption here (review 77 R1): it would trust a link count that a stopped rename leaves one too high; a refusal costs little */
+                    /* no HARDLINKS exemption here: it would trust a link count that a stopped rename leaves one too high; a refusal costs little */
                     static char pmsg[ODS5_MAX_LITERAL_NAME + 200];       /* static: the message outlives this call */
                     free(di.versions);
-                    snprintf(pmsg, sizeof(pmsg), "the version limit of %s would delete version %u, which is a file this command renames: refused to keep it (VMS deletes it without a word, CORPUS 77; not renamed)", dst_norm, drop_version);
+                    snprintf(pmsg, sizeof(pmsg), "the version limit of %s would delete version %u, which is a file this command renames: refused to keep it (VMS deletes it without a word; not renamed)", dst_norm, drop_version);
                     return fail(pmsg);
                 }
             }
@@ -5799,7 +5799,7 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     free(di.versions);
     di.versions = NULL;
 
-    /* primary entry, alias, or a header that names no entry (CORPUS 65.5, 66.2) */
+    /* primary entry, alias, or a header that names no entry */
     {
         ods5_ident_t id;
         const char *why;
@@ -5819,23 +5819,23 @@ static ods2_result_t rename_impl(ods2_volume_t *vol, unsigned src_dir_number, co
     }
     snprintf(ident_name, sizeof(ident_name), "%s;%u", dst_norm, v);
 
-    /* HEADER FIRST (review 67, the order proposal; CORPUS 67.3): 1 the header (the new name, revision +1, the date, and on a HARDLINKS volume the link count + 1: one write), 2 the new entry, 3 the old entry
-       out, 4 the link count back (HARDLINKS). A stop after 1 leaves one entry (the old name) and a header that names the new one. VMS reads that entry as an ALIAS (CORPUS 69): RENAME P Q finishes it through
+    /* HEADER FIRST (the order proposal): 1 the header (the new name, revision +1, the date, and on a HARDLINKS volume the link count + 1: one write), 2 the new entry, 3 the old entry
+       out, 4 the link count back (HARDLINKS). A stop after 1 leaves one entry (the old name) and a header that names the new one. VMS reads that entry as an ALIAS: RENAME P Q finishes it through
        header_names_target (the header is not written again: no revision bump), RENAME P R leaves the header alone, and a DELETE of P removes the entry only and leaves the file allocated in no directory (a
-       leak that ANALYZE/REPAIR recovers). Header last (entry first) would have left a state in which VMS's DELETE of the old name, the user's natural action, deletes the FILE (CORPUS 67.3) and the new entry
+       leak that ANALYZE/REPAIR recovers). Header last (entry first) would have left a state in which VMS's DELETE of the old name, the user's natural action, deletes the FILE and the new entry
        dangles: header first leaks at worst. An alias entry leaves the header alone: only the link count is written. */
-    /* CORPUS 72.3 (V8.4 HARDLINKS; the VAX has no HARDLINKS): VMS's own RENAME of a DIRECTORY leaves its link count as it was (1 stays 1), so a directory's rename writes no count: no count + 1 in the first
-       write, none to take back, and no state with a count of 2 for one entry. Why a directory needs none and a file does: VMS's DELETE on HARDLINKS decides by the count (CORPUS 72.2: count 1, the entry is the
+    /* (V8.4 HARDLINKS; the VAX has no HARDLINKS): VMS's own RENAME of a DIRECTORY leaves its link count as it was (1 stays 1), so a directory's rename writes no count: no count + 1 in the first
+       write, none to take back, and no state with a count of 2 for one entry. Why a directory needs none and a file does: VMS's DELETE on HARDLINKS decides by the count (count 1, the entry is the
        only name, so the directory goes if it is EMPTY and DIRNOTEMPTY otherwise, through either entry), so with the count left at 1 no stopped state can orphan a subtree; a file's count is the number of its
-       names and a DELETE of one name must not free a file another still enters (CORPUS 67), so a file's rename keeps counting. */
+       names and a DELETE of one name must not free a file another still enters, so a file's rename keeps counting. */
     const bool count_links = hardlinks && !is_dir;
     if (header_names_target) inf.header_current = true;
     if (((primary || adopt) && !header_names_target) || (count_links && !resumed && !header_names_target)) {
         if ((primary || adopt) && !header_names_target) {
-            /* the name goes into the header's own ident area: a header whose ident area cannot be read (review 79 E1) is damaged, and no name is written into it */
+            /* the name goes into the header's own ident area: a header whose ident area cannot be read is damaged, and no name is written into it */
             if (!header_ident_ok) return fail("the file's header name area cannot be read (damaged header): not renamed");
             if (!ods2_header_set_name(h, ident_name)) return fail("the new name does not fit the header's name area (no room to move the map): not renamed");
-            core->backlink = dst_fid;                    /* a move: the back link goes with the name, in the one header write (CORPUS 65.1: the back link, the name if it changes, revision, date); an adopted header too */
+            core->backlink = dst_fid;                    /* a move: the back link goes with the name, in the one header write (the back link, the name if it changes, revision, date); an adopted header too */
             header_revise(h);
             inf.header_changed = true;
             inf.adopted = adopt;
@@ -5928,27 +5928,27 @@ ods2_result_t ods2_delete(ods2_volume_t *vol, unsigned dir_file_number, const ch
 
 /* The disk geometry (sectors x tracks) a device type reports for a volume of `blocks` blocks, which the storage
    control block must record for OpenVMS VAX V7.3's ANALYZE (cylinders = ceil(blocks / (sectors * tracks)) always).
-   Measured on VMS (CORPUS section 16) and in the corpus; `*measured` is false when this size was not one of
+   Measured on VMS; `*measured` is false when this size was not one of
    the sizes measured (or accepted by ANALYZE) for the geometry returned, and the answer is a prediction (confirm with SHOW DEVICE/FULL).
-     ld      the LD driver's containers (LDDRIVER V8.3, VAX V7.3): measured at 29 sizes (CORPUS 16 and 30). CORPUS 31: the
+     ld      the LD driver's containers (LDDRIVER V8.3, VAX V7.3): measured at 29 sizes. the
              driver gives the same geometry every time for a size, and ANALYZE draws CHKSCB for a volume whose SCB has the
              same product and cylinders in the other order. The product
              sectors x tracks is the largest k*k or k*(k+1) not above the square root of the size (fits all 29) and
              cylinders = ceil(blocks / product); the ORDER of the two (11 x 12 or 12 x 11) follows no rule found in the
              29 sizes (20,000 to 20,002 give 11 x 12, 18,000 and 20,479 to 20,481 give 12 x 11), and ANALYZE draws CHKSCB
-             if it is the wrong way round (B325: 20,001 and 262,144 blocks). Only the table sizes are certain; any
+             if it is the wrong way round (20,001 and 262,144 blocks). Only the table sizes are certain; any
              other size gets the product and a guessed order (sectors first), reported as a prediction
      ra      SIMH MSCP units: RA82 57 x 15 (measured to 4,194,304 blocks), RA92 73 x 13 (measured at 8,388,608 and
              33,554,432); the type changes somewhere between 4 and 8 Mi blocks (taken at 4,194,304 here)
-     scsi    a physical SCSI disk: 63 x 255 (AXP1SYS)
+     scsi    a physical SCSI disk: 63 x 255 (a VMS-made Alpha system disk)
      axpbox  AXPbox SCSI units: 96 x 96 (the blank-volume library)
-     rz      Alpha virtual disks on ASIM5 (RZ58): 32 x 16 */
+     rz      Alpha virtual disks on a simulator (RZ58): 32 x 16 */
 bool ods2_target_geometry(const char *target, uint64_t blocks, uint32_t *sectors, uint32_t *tracks, bool *measured)
 {
     static const struct { uint64_t n; uint32_t s, t; } ld[] = {
         { 2048, 7, 6 },
         { 10000, 10, 10 },
-        { 16384, 11, 11 },      /* this and 131072: ANALYZE on VAX96 accepted these (B325), SHOW DEVICE not run */
+        { 16384, 11, 11 },      /* this and 131072: ANALYZE on a real VAX accepted these, SHOW DEVICE not run */
         { 16385, 11, 11 },
         { 18000, 12, 11 },
         { 20000, 11, 12 },
@@ -5982,7 +5982,7 @@ bool ods2_target_geometry(const char *target, uint64_t blocks, uint32_t *sectors
        other sizes, but that is a belief, and a size outside the list is called a prediction) */
     static const uint64_t ra82_measured[] = { 131072, 1049298, 2097152, 4194304 };
     static const uint64_t ra92_measured[] = { 8388608, 33554432 };
-    static const uint64_t scsi_measured[] = { 17773524 };                                    /* AXP1SYS */
+    static const uint64_t scsi_measured[] = { 17773524 };                                    /* a VMS-made Alpha system disk */
     static const uint64_t axpbox_measured[] = { 67108864, 134217728, 268435456 };           /* blank-volume library, 32-128 GiB */
     static const uint64_t rz_measured[] = { 8192, 131072, 262144, 2097152, 8388608, 16777216 };
     const uint64_t *list = NULL;
@@ -6227,12 +6227,12 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
 
     /* An entry's FID names a file by number, sequence, relative volume number and extended number; this
        code finds a file by the number alone, in this volume. An entry with an RVN or an NMX (a volume set
-       member, a file number above 65535) would resolve to some other file's header (review 7, R7-2): refused.
+       member, a file number above 65535) would resolve to some other file's header: refused.
        No VMS-made directory in the corpus has one. */
     r = ods2_check_fid(target_fid);
     if (!r.ok) return r;
 
-    /* The volume's own files cannot be deleted, whichever directory lists them (review 6, finding 1):
+    /* The volume's own files cannot be deleted, whichever directory lists them:
        INDEXF.SYS, BITMAP.SYS, BADBLK.SYS, the master file directory, CORIMG.SYS, VOLSET.SYS, CONTIN.SYS,
        BACKUP.SYS and BADLOG.SYS are file numbers 1-9; SECURITY.SYS is 10 on every volume INITIALIZE makes
        (ODS-5 always; an older ODS-2 volume has no file 10, and a user file may hold the number). Deleting
@@ -6254,19 +6254,19 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
     }
     if (!ods2_header_is_file(target_header, target_fid)) {
         /* a dangling entry (its file went with another name, the slot may be free or reused): take
-           the entry out and touch nothing else, as VMS does (batch m1) */
+           the entry out and touch nothing else, as VMS does */
         r = remove_directory_entry(vol, dir_file_number, dir_header, name, target_version, target_fid);
         if (!r.ok) return r;
         if (version_out != NULL) *version_out = target_version;
         if (info != NULL) info->kept = 2;
         return ok();
     }
-    /* the quota file: a DELETE of an entry that names a real file is refused (review 74 N2: an entry that names NO file, the dangling case above, is taken out, so that a volume whose QUOTA.SYS entry dangles is
+    /* the quota file: a DELETE of an entry that names a real file is refused (an entry that names NO file, the dangling case above, is taken out, so that a volume whose QUOTA.SYS entry dangles is
        not stuck read only for good) */
     if (quota_file_protected(vol, dir_file_number, name, ods2_fid_number(target_fid))) return fail(QUOTA_FILE_TEXT);
 
     if ((target_core->filechar & 0x2000u) && target_core->seg_num == 0) {
-        /* A DIRECTORY file (review 71 C2): never remove the last entry of a directory that is not empty. If the directory the header's back link names holds ANOTHER entry for this whole file ID (the
+        /* A DIRECTORY file: never remove the last entry of a directory that is not empty. If the directory the header's back link names holds ANOTHER entry for this whole file ID (the
            old entry in the second stopped state of a move, or a second entry made on VMS), this entry alone goes: nothing is orphaned and no link count decides. Otherwise this is the last entry
            known: the generic test below refuses a directory that is not empty and deletes an empty one (the HARDLINKS link branch is not taken for a directory: it removed the entry of a non-empty
            directory whenever its count was above 1, and orphaned the subtree). */
@@ -6310,7 +6310,7 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
             }
             return ok();
         }
-        /* the last entry known: a directory that is not empty is refused here, so that the HARDLINKS link branch below is reached by an EMPTY directory only (review 72 S1) */
+        /* the last entry known: a directory that is not empty is refused here, so that the HARDLINKS link branch below is reached by an EMPTY directory only */
         {
             int sub_count = 0;
             r = ods2_count_directory_entries(vol, target_header, &sub_count);
@@ -6371,8 +6371,7 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
         target_core->seg_num == 0) {
         /* No HARDLINKS characteristic: an extra directory entry for a file is an alias (SET FILE/ENTER,
            LINK), with no link count. An entry that is not the file's primary one (the header names
-           another directory or another name) is just taken out; the file stays. Measured on V8.4 (batch m1,
-           ODS5_FORMAT_NOTES 15.7): the file stays; the entries left when the primary one is
+           another directory or another name) is just taken out; the file stays. Measured on V8.4 (ODS5_FORMAT_NOTES 15.7): the file stays; the entries left when the primary one is
            deleted dangle. */
         ods5_ident_t id;
         const char *why;
@@ -6456,7 +6455,7 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
         }
     }
 
-    /* VMS's own order (review 6, finding 2; review 7, R7-1), so that an interruption never leaves a listed
+    /* VMS's own order (finding 2), so that an interruption never leaves a listed
        file whose clusters are free, nor a header that still maps clusters another file may be given:
        (a) mark the header for delete, FID and checksum intact; (b) remove the directory entry; (c) write the
        extension headers and then the primary header in their final deleted form (FID zeroed, checksum 0);
@@ -6475,7 +6474,7 @@ static ods2_result_t delete_version_body(ods2_volume_t *vol, unsigned dir_file_n
 
     /* If the entry cannot be removed the header stays marked: the entry is then dangling and the file reads
        as gone, a leak; writing the old header back could make a half-removed entry's file live and unlisted
-       (review 7, R7-5). */
+. */
     r = remove_directory_entry(vol, dir_file_number, dir_header, name, target_version, target_fid);
     if (!r.ok) return r;
 

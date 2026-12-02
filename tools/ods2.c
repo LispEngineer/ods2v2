@@ -269,7 +269,7 @@ static void uppercase_display_path(char *s)
  * path would display and recurse in whatever case was typed instead
  * of the actual, canonical stored form. 
  * Returns false (with the message, and an empty `out`) when the joined path does not fit `out`:
- * it is refused, never cut (review 79 A2).
+ * it is refused, never cut.
  */
 #if defined(__GNUC__) || defined(__clang__)
 #define ODS2_MUST_CHECK __attribute__((warn_unused_result))
@@ -312,7 +312,7 @@ static ODS2_MUST_CHECK bool resolve_effective_path(const ods2_parsed_path_t *p, 
         n = snprintf(out, out_size, "%s", p->dir_path);
     }
     if (n < 0 || (size_t) n >= out_size) {
-        /* a path that does not fit is refused, never cut: a cut path names another directory (review 79 A2) */
+        /* a path that does not fit is refused, never cut: a cut path names another directory */
         out[0] = '\0';
         report_error("%%ODS2-E-PATHLEN, the default directory and the path typed make a directory spelling of more than %d characters: refused, nothing done\n",
                      (int) out_size - 1);
@@ -359,7 +359,7 @@ static void split_last_component(const char *dir_path, char *out_buf,
     }
 }
 
-/* H1 (CORPUS 66.4). Versions of a name stored out of order (;1 ;2 ;3 in the record: written by another tool, or damaged): VMS follows the STORED order for every version form (TYPE
+/* H1. Versions of a name stored out of order (;1 ;2 ;3 in the record: written by another tool, or damaged): VMS follows the STORED order for every version form (TYPE
    with no version, ;0 and ;-1 take the first and the second entry stored; PURGE keeps the first stored one; SET FILE with no version changes it; DELETE with no version is
    refused with DELVER, and an explicit ;3 that is listed says "file not found"; ANALYZE: BAD_VERSORDER). ods2v2 reads the same way, and a command that changes something
    refuses such a name so that no file is lost on a damaged directory (a deliberate divergence from VMS for PURGE and SET FILE, which act on the first stored): unless it names an
@@ -377,7 +377,7 @@ static bool group_in_order(const ods2_dir_entry_t *entries, int count, int i)
     return true;
 }
 
-/* Are the version numbers of the name of entry `i` all usable (1 to 32767, no two alike)? PURGE refuses a name with unusable numbers on its own, with the reason (review 49 S1). */
+/* Are the version numbers of the name of entry `i` all usable (1 to 32767, no two alike)? PURGE refuses a name with unusable numbers on its own, with the reason. */
 static bool group_usable(const ods2_dir_entry_t *entries, int count, int i)
 {
     int a = i, b = i, k, m;
@@ -390,7 +390,7 @@ static bool group_usable(const ods2_dir_entry_t *entries, int count, int i)
     return true;
 }
 
-/* How many names a walk refused for their order: the commands that go on to say "nothing found" must not, when the name was found and refused (review 66 S1) */
+/* How many names a walk refused for their order: the commands that go on to say "nothing found" must not, when the name was found and refused */
 static int g_disorder_refused;
 
 static void report_version_order(const char *dir_path, const char *name, const char *what)
@@ -398,7 +398,7 @@ static void report_version_order(const char *dir_path, const char *name, const c
     char shown[ODS2_PATH_MAX];
     display_name(name, shown, sizeof(shown));
     if (strcmp(what, "purged") == 0) {
-        /* PURGE takes no version (review 66 S2): the way out is DELETE with the version number of each version to go */
+        /* PURGE takes no version: the way out is DELETE with the version number of each version to go */
         report_error("%%ODS2-E-VERSORDER, [%s%s]%s: the versions of this name are stored out of order (BAD_VERSORDER): not purged; PURGE takes no version: DELETE name;n removes a version by its number\n",
                      dir_path[0] == '\0' ? "000000" : "", dir_path, shown);
         return;
@@ -578,7 +578,7 @@ static void print_full_entry(ods2_volume_t *vol, const ods2_dir_entry_t *e)
         printf("  Data modified:      %s\n", t);
     } else if (vol->ods5) {
         /* a level 2 header on an ODS-5 volume (the reserved files): VMS prints no access or attribute-change
-           date, and the revision date as the data modification date (AXP1SYS, 10 files) */
+           date, and the revision date as the data modification date (a VMS-made Alpha system disk, 10 files) */
         ods5_format_vms_time(0, t, sizeof(t));
         printf("  Accessed:           %s\n", t);
         printf("  Attributes changed: %s\n", t);
@@ -661,7 +661,7 @@ static int show_directory(ods2_volume_t *vol, const char *dir_path, const ods2_d
     /* Every version of a name is its own entry, newest first and
        contiguous (a name's versions may span several records). */
     char refused_name[ODS2_DIR_MAX_NAME + 1] = "";
-    bool g_ok = true, g_use = true;        /* the verdict on the name of the current group, worked out once at its first entry (review 66 S3: not once per entry) */
+    bool g_ok = true, g_use = true;        /* the verdict on the name of the current group, worked out once at its first entry (not once per entry) */
 
     for (i = 0; i < count; i++) {
         rank = (i > 0 && same_name(entries[i].name, entries[i - 1].name)) ? rank + 1 : 0;
@@ -1538,7 +1538,7 @@ static void cmd_export(ods2_volume_t *vol, const ods2_parsed_path_t *p, const ch
     w.vol = vol;
     w.spec = rest;
     w.pattern = pattern;
-    /* no version typed is the highest of each name, as VMS COPY and the other commands read it; every version only with /VERSIONS or ;* (review 79 A3: the walk
+    /* no version typed is the highest of each name, as VMS COPY and the other commands read it; every version only with /VERSIONS or ;* (the walk
        read "no version" as all of them, and /OVERWRITE then left the OLDEST version in the host file) */
     walk_path_for(p, x.versions && !p->has_version, &wp);
     w.p = &wp;
@@ -1579,7 +1579,7 @@ typedef struct {
     uint16_t limit;
     unsigned entries, records;     /* names looked at, directory records changed */
     int errors;
-    char *last_dir;                 /* the directory of the last name, whole (any length: a copy that is cut would equal another directory's, review 79 A1) */
+    char *last_dir;                 /* the directory of the last name, whole (any length: a copy that is cut would equal another directory's) */
     char last_name[ODS2_DIR_MAX_NAME + 8];
     bool have_last;
 } verlimit_ctx_t;
@@ -1730,7 +1730,7 @@ static void cmd_set_record_sizes(ods2_volume_t *vol, const ods2_parsed_path_t *p
     }
 }
 
-/* Warnings for a directory made deep. OpenVMS VAX V7.3 opens a path of 8 directory names on an ODS-2 volume and fails on the 9th (CORPUS 12.3 and 65.3: 8 names work; 66.3: a directory renamed to a 9th
+/* Warnings for a directory made deep. OpenVMS VAX V7.3 opens a path of 8 directory names on an ODS-2 volume and fails on the 9th (8 names work; 66.3: a directory renamed to a 9th
    name cannot be opened, %RMS-F-DIR); the one constant below serves CREATE/DIRECTORY, IMPORT and RENAME of a directory (it was 7 for the first two, from an earlier measurement). Alpha V7.3-2 and later create
    10,000 levels without refusal. But VMS's own wildcard descent [...] stops at 256 directories on V7.3-2 and 512 on V8.4 and
    V8.4-2L2 (%RMS-F-DIR), and BACKUP cannot save files that deep (FTLNTSAVED). ods2v2 creates up to 2,048 levels (the depth
@@ -1843,7 +1843,7 @@ static FILE *spool_create(char *tried, size_t tried_cap)
         unlink(path);
         f = fdopen(fd, "w+b");
         if (f == NULL) {
-            /* the directory is named in the message too (review 27 N9) */
+            /* the directory is named in the message too */
             int saved = errno;
             close(fd);
             used += (size_t) snprintf(tried + used, used < tried_cap ? tried_cap - used : 0, "%s%s: %s", i ? "; " : "", dirs[i],
@@ -2449,7 +2449,7 @@ static void cmd_copy(ods2_volume_t *vol, const char *local_file, const ods2_pars
         return;
     }
     /* The version is NAME (or NAME; or NAME;0): the next one, highest + 1, or 1 for a new name; NAME;n: that version if it is free
-       (CORPUS 49, 49.8). A wildcard and a relative version (;-1) name no one version: refused, rather than ever storing
+. A wildcard and a relative version (;-1) name no one version: refused, rather than ever storing
        ";version" as part of the name. */
     if (p->has_version && (p->version_wildcard || p->version < 0)) {
         char spec[ODS2_PATH_MAX + 16];
@@ -2628,9 +2628,9 @@ static void cmd_symlink(ods2_volume_t *vol, const ods2_parsed_path_t *p, const c
 
 /* LINK <new-path> <existing-path>   (also SET FILE/ENTER=<new-path> <existing-path>):
    another directory entry for an existing file, on a HARDLINKS volume. */
-/* RENAME <old> <new>: one file in one directory (PLAN_WRITE_OPS item 5, step 1; CORPUS 65 and 66). The new name without a directory is in the old one's directory. Wildcards, another
+/* RENAME <old> <new>: one file in one directory (PLAN_WRITE_OPS item 5, step 1). The new name without a directory is in the old one's directory. Wildcards, another
    directory and a directory file are later steps and are refused, saying so. */
-/* RENAME's two specifications: the device part (before the first colon that is not ^-escaped and not inside the brackets) is taken off and kept apart, so that it is not part of a name (review 69 S2). `bad` is
+/* RENAME's two specifications: the device part (before the first colon that is not ^-escaped and not inside the brackets) is taken off and kept apart, so that it is not part of a name. `bad` is
    set for a device that does not fit `dev`, one with a quote in it, or a second colon before the directory or name (a node, MOV:MOV:): refused by the caller. */
 static void rename_split_device(const char *arg, char *spec, size_t spec_n, char *dev, size_t dev_n, bool *bad, bool *junk)
 {
@@ -2641,7 +2641,7 @@ static void rename_split_device(const char *arg, char *spec, size_t spec_n, char
     *junk = false;
     if (c1 != NULL && br != NULL && c1 > br) c1 = NULL;                       /* a colon inside or after the brackets is no device */
     if (c1 == NULL) {
-        if (br != NULL && br > arg) *junk = true;                                 /* junk[Y]N.TXT: text in front of the directory (review 69 recheck R3) */
+        if (br != NULL && br > arg) *junk = true;                                 /* junk[Y]N.TXT: text in front of the directory */
         snprintf(spec, spec_n, "%s", arg);
         return;
     }
@@ -2649,7 +2649,7 @@ static void rename_split_device(const char *arg, char *spec, size_t spec_n, char
     if (len == 0 || len >= dev_n || memchr(arg, '"', len) != NULL) *bad = true;
     else { memcpy(dev, arg, len); dev[len] = '\0'; }
     for (p = ods5_find_unescaped(c1 + 1, ':'); p != NULL && (br == NULL || p < br); p = ods5_find_unescaped(p + 1, ':')) *bad = true;      /* MOV:MOV:, MOV:: */
-    if (br != NULL && br > c1 + 1) *junk = true;                                  /* MOV:junk[Y]N.TXT: text between the device and the directory (review 69 recheck R3) */
+    if (br != NULL && br > c1 + 1) *junk = true;                                  /* MOV:junk[Y]N.TXT: text between the device and the directory */
     snprintf(spec, spec_n, "%s", br != NULL ? br : c1 + 1);
 }
 
@@ -2713,20 +2713,20 @@ static void cmd_rename(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const o
         dfid = sfid;                                  /* no directory in the new name: the old file's directory */
     }
     {
-        /* what the new name leaves out comes from the STORED name of the file (review 69 recheck R2: on ODS-5 lower.txt stays lower; the typed text may spell it otherwise). dname holds the typed new
+        /* what the new name leaves out comes from the STORED name of the file (on ODS-5 lower.txt stays lower; the typed text may spell it otherwise). dname holds the typed new
            name as a literal; the escaped form (dp->filename) tells whether it has a type separator of its own (a ^. is no separator) */
         char stored[ODS2_DIR_MAX_NAME + 8], full[ODS2_PATH_MAX * 2];
         const char *sfull = sname, *sdot;
         if (ods2_stored_name(vol, ods2_fid_number(sfid), sname, stored, sizeof(stored)).ok) sfull = stored;
         sdot = strrchr(sfull, '.');
         if (dp->filename[0] == '\0') {
-            snprintf(dname, sizeof(dname), "%s", sfull);          /* RENAME [X]C.TXT [Y]: the same name in the other directory (CORPUS 65.1 b1); [Y];7: the same name, version 7 */
+            snprintf(dname, sizeof(dname), "%s", sfull);          /* RENAME [X]C.TXT [Y]: the same name in the other directory (b1); [Y];7: the same name, version 7 */
         } else {
-            /* DCL fills what the new name leaves out from the input (review 69 S3): [Y]N has no type: N.TXT; [Y].DAT has no name: A.DAT */
+            /* DCL fills what the new name leaves out from the input: [Y]N has no type: N.TXT; [Y].DAT has no name: A.DAT */
             const char *dot = ods5_find_unescaped(dp->filename, '.');
             if (dot == NULL && sdot != NULL) {                                                                                              /* the type of the input */
                 size_t dl = strlen(dname);
-                if (dl > 0 && dname[dl - 1] == '.') dname[dl - 1] = '\0';          /* an escaped dot gives the literal a trailing no-type dot (n^.m is n.m.): it goes before the type is added (review 70 F1) */
+                if (dl > 0 && dname[dl - 1] == '.') dname[dl - 1] = '\0';          /* an escaped dot gives the literal a trailing no-type dot (n^.m is n.m.): it goes before the type is added */
                 snprintf(full, sizeof(full), "%s%s", dname, sdot);
             }
             else if (dot == dp->filename && sdot != NULL) snprintf(full, sizeof(full), "%.*s%s", (int) (sdot - sfull), sfull, dname);      /* the name of the input */
@@ -2737,7 +2737,7 @@ static void cmd_rename(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const o
     }
     memset(&info, 0, sizeof(info));
     {
-        /* the directories the typed target path passes through, by whole file ID (a directory is not moved under itself by a path that goes through a second entry of it: review 71 C1) */
+        /* the directories the typed target path passes through, by whole file ID (a directory is not moved under itself by a path that goes through a second entry of it) */
         ods2_fid_t *via = NULL;
         unsigned nvia = 0;
         if (dp->had_brackets && ddir_path[0] != '\0') {
@@ -2842,9 +2842,9 @@ typedef struct {
     unsigned long long bytes;
     const copy_options_t *opts;          /* /FORMAT, /ATTRIBUTES */
     const ods2_record_attrs_t *attrs_in; /* the /ATTRIBUTES given */
-    ods2_fid_t *made;                    /* the files this IMPORT created (review 77 O1): none of them may be deleted by a version limit's prune of a later file */
+    ods2_fid_t *made;                    /* the files this IMPORT created: none of them may be deleted by a version limit's prune of a later file */
     size_t nmade, cap_made;
-    bool stop;                           /* the list of made files could not grow: the command stops (review 78 N2: fail closed, never a file left unprotected) */
+    bool stop;                           /* the list of made files could not grow: the command stops (fail closed, never a file left unprotected) */
 } import_stats_t;
 
 static int import_name_cmp(const struct dirent **a, const struct dirent **b)
@@ -2860,8 +2860,8 @@ static void import_decode_name(const char *linux_name, char *out, size_t cap)
 
 #define IMPORT_MAX_DEPTH 2048   /* the creation cap; the host's 4,096-character path limit stops a tree sooner */
 
-/* the files this IMPORT/NEW_VERSION made: the library refuses a version-limit prune of any of them (review 77 O1, 78 F1). A list that cannot grow stops the command: a file left unprotected would be pruned
-   in silence (review 78 N2). */
+/* the files this IMPORT/NEW_VERSION made: the library refuses a version-limit prune of any of them (78 F1). A list that cannot grow stops the command: a file left unprotected would be pruned
+   in silence. */
 static void import_protect_add(import_stats_t *st, ods2_fid_t fid)
 {
     if (!st->opts->new_version) return;
@@ -3030,7 +3030,7 @@ static void import_tree(import_stats_t *st, const char *local_dir, unsigned dir_
                 continue;
             }
             st->links++;
-            import_protect_add(st, fid);                    /* review 78 F1: a link made by this IMPORT is protected too (a later file of the name would prune it) */
+            import_protect_add(st, fid);                    /* a link made by this IMPORT is protected too (a later file of the name would prune it) */
         } else {
             fprintf(stderr, "%%ODS2-W-SPECIAL, %s is not a regular file, directory or link: skipped\n", shown);
             st->skipped++;
@@ -3402,11 +3402,11 @@ static void cmd_type(ods2_volume_t *vol, const ods2_parsed_path_t *p, bool raw, 
 static void report_deletion(const char *name, uint16_t version, const ods2_delete_info_t *info)
 {
     if (info->no_entry_left) {
-        /* the first state of a stopped RENAME (CORPUS 69): not "deleted": the entry went, the file did not */
+        /* the first state of a stopped RENAME: not "deleted": the entry went, the file did not */
         printf("%%ODS2-W-FILEKEPT, removed the entry %s;%u only: the file stays allocated with no entry left in its directory (its header names a name or a directory that has no entry for it: a RENAME that was stopped; another directory may still enter it). "
                "ANALYZE/DISK_STRUCTURE/REPAIR on VMS puts it in SYSLOST; it is not deleted\n", name, version);
     } else if (info->link_removed && info->dir_link) {
-        /* a directory taken off a HARDLINKS count that was above 1 (review 73 S3): not plainly "deleted": the entry went, the directory file stays; with no other entry it is in no directory */
+        /* a directory taken off a HARDLINKS count that was above 1: not plainly "deleted": the entry went, the directory file stays; with no other entry it is in no directory */
         printf("%%ODS2-W-FILEKEPT, removed the entry %s;%u only (the directory's link count was above 1): the directory file stays allocated; if no other entry names it, it is now in no directory (ANALYZE/DISK_STRUCTURE/REPAIR on VMS); it is not deleted\n", name, version);
     } else if (info->kept == 1 && info->name_differs) {
         char shown[ODS2_PATH_MAX];
@@ -3448,10 +3448,10 @@ static void delete_wildcard(ods2_volume_t *vol, const uint8_t *dir_header, ods2_
         report_error("%%ODS2-E-DELETEERR, %s: %s\n", p->filename, vol->write_refusal[0] != '\0' ? vol->write_refusal : "the volume is mounted read-only");
         return;
     }
-    /* The name and the type are matched apart (review 26 F2): on ODS-5 a name may hold dots, and '*' must not
+    /* The name and the type are matched apart: on ODS-5 a name may hold dots, and '*' must not
        reach across the type delimiter, or FOO.*;* would take FOO.TAR.GZ (name FOO.TAR). With no type given the
        type is the null type, as for one file (DELETE README is README.) and as VMS applies no default type
-       (review 26 F1): READM%;* is README.;*, not README.*;*. In the spelling the one unescaped dot is the
+: READM%;* is README.;*, not README.*;*. In the spelling the one unescaped dot is the
        delimiter (the last one if more are typed, as the one-file path reads it); in the stored literal name, the
        last dot. */
     dot = ods5_rfind_unescaped(p->filename, '.');
@@ -3474,7 +3474,7 @@ static void delete_wildcard(ods2_volume_t *vol, const uint8_t *dir_header, ods2_
         report_error("%%ODS2-E-DELETEERR, %s: out of memory\n", p->filename);
         return;
     }
-    bool g_ok = true;                       /* the order of the current name, judged once at its first entry (review 66 S3) */
+    bool g_ok = true;                       /* the order of the current name, judged once at its first entry */
     for (i = 0; i < count; i++) {
         bool take;
         rank = (i > 0 && same_name(entries[i].name, entries[i - 1].name)) ? rank + 1 : 0;
@@ -3525,7 +3525,7 @@ static void delete_wildcard(ods2_volume_t *vol, const uint8_t *dir_header, ods2_
     free(targets);
 
     if (matched == 0 && last_refused[0] != '\0') {
-        /* a name was found and refused for its order (H1): no "no files match" for it (review 66 S1) */
+        /* a name was found and refused for its order (H1): no "no files match" for it */
     } else if (matched == 0) {
         char spec[ODS2_PATH_MAX + 16];
         format_file_spec(p, spec, sizeof(spec));
@@ -3601,7 +3601,7 @@ static void cmd_delete(ods2_volume_t *vol, const ods2_parsed_path_t *p)
         return;
     }
 
-    /* H1 (CORPUS 66.4): no version (or ;0, ;-n) on a name whose versions are stored out of order: VMS acts on the entry stored first (DELETE with no version it refuses: DELVER);
+    /* H1: no version (or ;0, ;-n) on a name whose versions are stored out of order: VMS acts on the entry stored first (DELETE with no version it refuses: DELVER);
        ods2v2 refuses and names the reason; ;n and ;* act as told. */
     if (!p->version_wildcard && version <= 0) {
         bool in_order = true;
@@ -3636,7 +3636,7 @@ static void cmd_delete(ods2_volume_t *vol, const ods2_parsed_path_t *p)
 
 static void spec_entry_text(const char *dir_spelling, const char *literal_name, unsigned version, char *out, size_t cap);
 
-/* ---- RENAME with wildcards (step 4; CORPUS 65.4 e1 and e2, 70.8; reviews 75) ----
+/* ---- RENAME with wildcards (step 4) ----
    The old name's wildcards (`*`, `%`, `?` in the name and the type; the version `;*`, `;n`, `;-n`, none) pick files in ONE directory. The match list is made FIRST, from the directory as it is before the command: a list of
    names (as the directory stores them) and version NUMBERS, "highest" and ;-n already turned into numbers. Each file is then renamed by the step 1 to 3 code (one ods2_rename_ex: its own transaction, its own write
    order), so a failure of one file leaves the others done or untouched, never half done; the command as a whole is not atomic. What is not measured (U1 to U16 of RENAME-STEP4-PROPOSAL.md) is refused, with the volume
@@ -3663,8 +3663,8 @@ static int rw_field_kind(const char *f, size_t n)
     return rename_has_wild(buf) ? -1 : 0;
 }
 
-/* The new name for a file whose stored name is `sfull`: each field of the typed new name is literal, or exactly '*' (the stored field), or left out (the stored field too: CORPUS 70). Filled field by field
-   from the PARSED name, never as text parsed again (review 75 C5): the stored name may hold ^. ^_ ; * % as name characters. A new name with only a directory keeps the stored name. false: no room or a bad escape. */
+/* The new name for a file whose stored name is `sfull`: each field of the typed new name is literal, or exactly '*' (the stored field), or left out (the stored field too). Filled field by field
+   from the PARSED name, never as text parsed again: the stored name may hold ^. ^_ ; * % as name characters. A new name with only a directory keeps the stored name. false: no room or a bad escape. */
 static bool rw_fill(const char *sfull, const ods2_parsed_path_t *dp, char *out, size_t cap)
 {
     const char *fn = dp->filename, *dot = ods5_rfind_unescaped(fn, '.'), *sdot = strrchr(sfull, '.');
@@ -3759,7 +3759,7 @@ static rw_result_t rw_apply(ods2_volume_t *vol, unsigned sdir_num, const rw_matc
 
     memset(&info, 0, sizeof(info));
     spec_entry_text(sdir_path, m->name, m->version, src, sizeof(src));
-    r = ods2_rename_protect(vol, sdir_num, m->name, (int) m->version, ddir_num, dname, dver, via, nvia, protect, nprotect, &info);     /* review 77: no file of the match list is ever the victim of a version limit's prune */
+    r = ods2_rename_protect(vol, sdir_num, m->name, (int) m->version, ddir_num, dname, dver, via, nvia, protect, nprotect, &info);     /* no file of the match list is ever the victim of a version limit's prune */
     if (!r.ok) {
         report_error("%%ODS2-E-RENAME, %s: %s\n", src, r.problem);
         return RW_FAIL;
@@ -3767,7 +3767,7 @@ static rw_result_t rw_apply(ods2_volume_t *vol, unsigned sdir_num, const rw_matc
     display_name(dname, shown, sizeof(shown));
     if (!vol->ods5) {
         size_t q;
-        for (q = 0; shown[q] != '\0'; q++) shown[q] = (char) toupper((unsigned char) shown[q]);            /* an ODS-2 name is stored in upper case (review 76 N3) */
+        for (q = 0; shown[q] != '\0'; q++) shown[q] = (char) toupper((unsigned char) shown[q]);            /* an ODS-2 name is stored in upper case */
     }
     snprintf(dst, sizeof(dst), "[%s%s]%s", ddir_path[0] == '\0' ? "000000" : "", ddir_path, shown);
     if (info.same) {
@@ -3816,7 +3816,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
         report_error("%%ODS2-E-BADPATH, RENAME needs the name of the file to rename (a directory is renamed by its name.DIR)\n");
         return;
     }
-    /* what the new name may be: each field literal or exactly '*' (review 75 D1); the version none, ;n, or ;* with a ;* source */
+    /* what the new name may be: each field literal or exactly '*'; the version none, ;n, or ;* with a ;* source */
     {
         const char *fn = dp->filename;
         const char *ndot = ods5_rfind_unescaped(fn, '.');
@@ -3824,7 +3824,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
         tk = ndot != NULL ? rw_field_kind(ndot + 1, strlen(ndot + 1)) : 0;
     }
     if (nk < 0 || tk < 0) {
-        report_error("%%ODS2-E-RENAME, %s: a wildcard in the new name other than a whole name or type field (*) is refused as VMS refuses it (%%RENAME-E-OPENOUT, -RMS-F-FNM, error in file name; CORPUS 76.5): nothing renamed\n", dst_arg);
+        report_error("%%ODS2-E-RENAME, %s: a wildcard in the new name other than a whole name or type field (*) is refused as VMS refuses it (%%RENAME-E-OPENOUT, -RMS-F-FNM, error in file name): nothing renamed\n", dst_arg);
         return;
     }
     if ((dp->version_wildcard && !sp->version_wildcard) || dp->version < 0) {
@@ -3853,7 +3853,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
         memcpy(ddir, sdir, sizeof(ddir));
         dfid = sfid;
     }
-    same_dir = rw_same_file(sfid, dfid);                         /* directories are compared by file ID, not by their typed text (review 75 C4) */
+    same_dir = rw_same_file(sfid, dfid);                         /* directories are compared by file ID, not by their typed text */
     snprintf(msg_dir, sizeof(msg_dir), "%s", sdir_path);
 
     /* the match list: names and version numbers, the directory's own order (names ascending, a name's versions highest first), H1 by the rule of DELETE */
@@ -3865,7 +3865,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
         snprintf(pat_name, sizeof(pat_name), "%.*s", (int) (dot - sp->filename), sp->filename);
         snprintf(pat_type, sizeof(pat_type), "%s", dot + 1);
     }
-    dir_type = strcasecmp(pat_type, "DIR") == 0;                  /* directories take part only for a type that is exactly DIR (review 75 D3) */
+    dir_type = strcasecmp(pat_type, "DIR") == 0;                  /* directories take part only for a type that is exactly DIR */
     r = ods2_list_directory_alloc(vol, sdir, &entries, &count);
     if (!r.ok) {
         report_error("%%ODS2-E-RENAME, %s: %s\n", src_arg, r.problem);
@@ -3917,12 +3917,12 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
             char spec[ODS2_PATH_MAX + 16], full[ODS2_PATH_MAX * 2 + 40];
             format_file_spec(sp, spec, sizeof(spec));
             snprintf(full, sizeof(full), "[%s%s]%s%s", sdir_path[0] == '\0' ? "000000" : "", sdir_path, spec, sp->has_version ? "" : ";");
-            report_error("%%RENAME-E-SEARCHFAIL, error searching for %s\n-RMS-E-FNF, file not found\n", full);          /* CORPUS 76.9: VMS's words */
+            report_error("%%RENAME-E-SEARCHFAIL, error searching for %s\n-RMS-E-FNF, file not found\n", full);          /* VMS's words */
         } else if (skipped > 0) {
             char spec[ODS2_PATH_MAX + 16];
             format_file_spec(sp, spec, sizeof(spec));
             printf("%%ODS2-I-TOTAL, 0 files renamed, %d director%s skipped\n", skipped, skipped == 1 ? "y" : "ies");
-            report_error("%%ODS2-E-RENAME, %s: no files renamed: the only matches were directories (a wildcard whose type is not exactly DIR does not rename them)\n", spec);     /* review 76 N1: exit 1 */
+            report_error("%%ODS2-E-RENAME, %s: no files renamed: the only matches were directories (a wildcard whose type is not exactly DIR does not rename them)\n", spec);     /* exit 1 */
         }
         goto out;
     }
@@ -3951,10 +3951,10 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
             report_error("%%ODS2-E-BADNAME, %s: the new name is malformed or too long\n", dst_arg);
             goto out;
         }
-        /* the new name is the file's own name in its own directory and no new version was typed: "already named" (review 76 S1: with a version typed the file's version is renamed, as the single-file RENAME does, CORPUS 67.4) */
+        /* the new name is the file's own name in its own directory and no new version was typed: "already named" (with a version typed the file's version is renamed, as the single-file RENAME does) */
         unchanged[gi] = same_dir && strcmp(dnames[gi], list.v[gstart[gi]].name) == 0 && !(dp->has_version && !dp->version_wildcard && dp->version != 0);
     }
-    /* CORPUS 76.1, 76.6: a ;* source keeps its version numbers when the new name has no version or ;*; a ;n asks every file for ;n, an empty ; renumbers (the next version for each, highest first) */
+    /* a ;* source keeps its version numbers when the new name has no version or ;*; a ;n asks every file for ;n, an empty ; renumbers (the next version for each, highest first) */
     kept_versions = sp->version_wildcard && (!dp->has_version || dp->version_wildcard);
     if (sp->version_wildcard) {
         /* the versions of a name highest first, whatever order the directory stores them in (the last rename of a name is the lowest: a version limit prunes the lowest) */
@@ -3977,8 +3977,8 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
     {
         const ods2_dir_entry_t *tgt = same_dir ? entries : dentries;
         int tcount = same_dir ? count : dcount;
-        /* (a) a target name that is also a name this command renames (CORPUS 76.7: VMS's result depends on the order): refused for the whole command before the first write, by name, any version, as the directory
-           compares names; an entry that is the same file as its source (an alias, the second stopped state) is no collision (review 75 C3). Several sources for ONE new name are fine (76.4: consecutive versions). */
+        /* (a) a target name that is also a name this command renames (VMS's result depends on the order): refused for the whole command before the first write, by name, any version, as the directory
+           compares names; an entry that is the same file as its source (an alias, the second stopped state) is no collision. Several sources for ONE new name are fine (consecutive versions). */
         for (gi = 0; gi < ngroups; gi++) {
             if (!unchanged[gi]) { keys[nkeys].g = gi; keys[nkeys].key = dnames[gi]; keys[nkeys].kind = 0; nkeys++; }
             if (same_dir) { keys[nkeys].g = gi; keys[nkeys].key = list.v[gstart[gi]].name; keys[nkeys].kind = 1; nkeys++; }
@@ -4011,7 +4011,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
                 a = b;
             }
         }
-        /* (b) the version limit (CORPUS 76.4 U4B: VMS silently DELETES a file this same command renamed when a later file of the command makes the limit prune it): per target name, in the order the files are
+        /* (b) the version limit (U4B: VMS silently DELETES a file this same command renamed when a later file of the command makes the limit prune it): per target name, in the order the files are
            renamed, the versions the name has and the versions this command makes, by the library's rule (a version above the highest, or the explicit one; with the count at or above the limit ONE lowest
            version goes; an explicit version that exists, or that would itself be the lowest, is refused for that file alone). A pruned version that this command made refuses the whole command (F1 class). */
         if (!refuse) {
@@ -4037,15 +4037,15 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
                         vs[nv].v = tgt[ti].version;
                         vs[nv].moved = false;
                         vs[nv].src = 0;
-                        /* an existing version whose file is in the match list is ours (review 77 F2: an alias entry of a matched file already at the target; the library finishes that file, so the entry is its only name) */
+                        /* an existing version whose file is in the match list is ours (an alias entry of a matched file already at the target; the library finishes that file, so the entry is its only name) */
                         for (li2 = 0; li2 < list.n; li2++) {
                             if (rw_same_file(list.v[li2].fid, tgt[ti].fid)) { vs[nv].moved = true; vs[nv].src = li2; break; }
                         }
                         nv++;
-                        if (first_entry) limit = tgt[ti].verlimit;                  /* the library reads the limit of the FIRST record of the name (review 77 N1) */
+                        if (first_entry) limit = tgt[ti].verlimit;                  /* the library reads the limit of the FIRST record of the name */
                         first_entry = false;
                     }
-                    if (first_entry) limit = ((const ods2_head_core_t *) ddir)->recattr.versions;       /* a new name takes the target directory's default limit (review 77 F1) */
+                    if (first_entry) limit = ((const ods2_head_core_t *) ddir)->recattr.versions;       /* a new name takes the target directory's default limit */
                     if (limit >= 32767) limit = 0;                           /* no limit */
                     for (x = a; x < b && !refuse && keys[x].kind == 0; x++) {
                         size_t g = keys[x].g, k;
@@ -4054,12 +4054,12 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
                             unsigned explicit_v = kept_versions ? (unsigned) list.v[k].version : (dp->has_version && !dp->version_wildcard && dp->version > 0 ? (unsigned) dp->version : 0);
                             bool taken = false, resumed = false;
                             size_t li = 0;
-                            /* review 77 recheck S2: a file that already has an entry of the new name (an alias, the second stopped state) is finished into it by the library: no new version is made */
+                            /* a file that already has an entry of the new name (an alias, the second stopped state) is finished into it by the library: no new version is made */
                             for (y = 0; y < nv; y++) {
                                 if (vs[y].moved && rw_same_file(list.v[vs[y].src].fid, list.v[k].fid) && (explicit_v == 0 || vs[y].v == explicit_v)) { vs[y].src = k; resumed = true; break; }
                             }
                             if (resumed) continue;
-                            /* review 77 recheck S1: a new name that is the file's own name (a new version number on it): the source's own version goes out as the new one comes in, the count does not grow (the library's has_removed) */
+                            /* a new name that is the file's own name (a new version number on it): the source's own version goes out as the new one comes in, the count does not grow (the library's has_removed) */
                             if (same_dir && same_name(dnames[g], list.v[gstart[g]].name)) {
                                 for (y = 0; y < nv; y++) {
                                     if (vs[y].v == list.v[k].version) {
@@ -4094,7 +4094,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
                                 spec_entry_text(sdir_path, list.v[k].name, list.v[k].version, s1, sizeof(s1));
                                 spec_entry_text(sdir_path, list.v[vs[li].src].name, list.v[vs[li].src].version, s2, sizeof(s2));
                                 display_name(dnames[g], dn, sizeof(dn));
-                                report_error("%%ODS2-E-RENAME, %s: the version limit (%u) of %s would delete %s, which this command renames (VMS deletes it without a word, CORPUS 77): nothing renamed\n", s1, limit, dn, s2);
+                                report_error("%%ODS2-E-RENAME, %s: the version limit (%u) of %s would delete %s, which this command renames (VMS deletes it without a word): nothing renamed\n", s1, limit, dn, s2);
                                 refuse = true;
                                 break;
                             }
@@ -4110,7 +4110,7 @@ static void rename_wild(ods2_volume_t *vol, const ods2_parsed_path_t *sp, const 
     }
     if (refuse) goto out;
 
-    /* the directories the typed new directory passes through, by whole file ID (a directory is not moved under itself by a path through a second entry of it: review 71 C1) */
+    /* the directories the typed new directory passes through, by whole file ID (a directory is not moved under itself by a path through a second entry of it) */
     if (dp->had_brackets && ddir_path[0] != '\0') {
         char pre[ODS2_PATH_MAX];
         const char *d = ddir_path;
@@ -4173,7 +4173,7 @@ out:
     free(dentries);
 }
 
-/* ---- shared by PURGE, TYPE with wildcards and SET FILE/PROTECTION, /OWNER_UIC (PLAN_WRITE_OPS items 2 to 4; CORPUS 49.2 to 49.4, 49.7 to 49.9) ---- */
+/* ---- shared by PURGE, TYPE with wildcards and SET FILE/PROTECTION, /OWNER_UIC (PLAN_WRITE_OPS items 2 to 4) ---- */
 
 /* "[T]" for the directory spelling the walk gives ("" is the master directory). */
 static void spec_dir_text(const char *dir_spelling, char *out, size_t cap)
@@ -4208,7 +4208,7 @@ static void walk_path_for(const ods2_parsed_path_t *p, bool all_versions, ods2_p
 
 /* Runs the walk of DIR over the files `p` names, calling `hook` for each entry (directory order, a name's versions highest first). Returns the
    number of walk errors; *start_ok says whether the starting directory was found; *refused says the path was refused (a directory spelling that does not fit: the message is
-   given, and the caller says nothing more about it: the directory was refused, not searched, review 80 R4). */
+   given, and the caller says nothing more about it: the directory was refused, not searched). */
 static int walk_matches(ods2_volume_t *vol, const ods2_parsed_path_t *p, entry_hook_fn hook, void *ctx, bool *start_ok, bool *refused)
 {
     entry_hook_fn saved_hook = g_entry_hook;
@@ -4281,12 +4281,12 @@ static void echo_spec(const ods2_parsed_path_t *p, char *out, size_t cap)
 }
 
 /* ---- PURGE [/KEEP=n] [/LOG] [spec] ----
-   CORPUS 49.2: the default keep is 1 and /KEEP=0 is %PURGE-F-BADVALUE; the lowest versions go and the highest `keep` stay, in name order, each name's
+   the default keep is 1 and /KEEP=0 is %PURGE-F-BADVALUE; the lowest versions go and the highest `keep` stay, in name order, each name's
    deleted versions highest first; /LOG prints one %PURGE-I-FILPURG line per version ("[dir]NAME;v deleted (n blocks)") and, when more than one went,
    %PURGE-I-TOTAL; nothing purged prints %PURGE-I-NOFILPURG; a name that does not exist is SEARCHFAIL plus NOFILPURG; on a read-only volume each version
    to delete is %PURGE-W-FILNOTPUR with -RMS-E-MKD and -SYSTEM-F-WRITLCK. Deletes go through the DELETE path (aliases and hard links are reported as DELETE
    reports them). ods2v2 acts as a privileged process, so a version whose protection forbids its owner to delete is purged too (VMS refuses it with
-   -SYSTEM-F-NOPRIV to an unprivileged process that is not the volume owner: CORPUS 49.7). */
+   -SYSTEM-F-NOPRIV to an unprivileged process that is not the volume owner). */
 typedef struct {
     char dir[ODS2_PATH_MAX];
     char name[ODS2_DIR_MAX_NAME + 1];
@@ -4297,7 +4297,7 @@ typedef struct {
     purge_item_t *items;
     size_t count, cap;
     int errors;
-    char *refused_dir;              /* the directory and name of the last refusal: said once per name, not once per version (review 80 R3) */
+    char *refused_dir;              /* the directory and name of the last refusal: said once per name, not once per version */
     char refused_name[ODS2_DIR_MAX_NAME + 1];
 } purge_ctx_t;
 
@@ -4310,7 +4310,7 @@ static void purge_collect(void *ctx_, ods2_volume_t *vol, const char *dir_spelli
     if (ods2_fid_number(e->fid) <= 10 && ods2_fid_number(e->fid) != 0 && e->fid.fid_nmx == 0) return;     /* the reserved files are never purged */
     if (strlen(dir_spelling) >= sizeof(((purge_item_t *) 0)->dir)) {
         /* the item keeps the directory's spelling in a fixed buffer and the delete looks it up again: a spelling that does not fit is refused, never cut
-           (a cut spelling names another directory and the delete would act there: review 79 A1). The whole spelling is shown, once for each name. */
+           (a cut spelling names another directory and the delete would act there). The whole spelling is shown, once for each name. */
         if (x->refused_dir != NULL && strcmp(x->refused_dir, dir_spelling) == 0 && strcmp(x->refused_name, e->name) == 0) return;
         free(x->refused_dir);
         x->refused_dir = strdup(dir_spelling);
@@ -4341,7 +4341,7 @@ static int purge_item_cmp(const void *a, const void *b)
     return va < vb ? 1 : va > vb ? -1 : 0;           /* highest version first */
 }
 
-/* The groups of purge items (one name's versions that follow each other) and the check that no name is in two of them (review 50 F1). */
+/* The groups of purge items (one name's versions that follow each other) and the check that no name is in two of them. */
 typedef struct { size_t start, end; bool dup, first; } purge_group_t;
 static const purge_item_t *g_purge_items;
 static const purge_group_t *g_purge_groups;
@@ -4357,7 +4357,7 @@ static int purge_group_cmp(const void *a, const void *b)
 }
 
 /* Fills `groups` (capacity x->count) and returns how many, or (size_t) -1 when memory for the duplicate check is not to be had (the caller then refuses the whole PURGE: a
-   check that did not run must not be taken as a check that passed; review 51); marks a group `dup` when another group has the same directory and name, `first` for the first of them. */
+   check that did not run must not be taken as a check that passed); marks a group `dup` when another group has the same directory and name, `first` for the first of them. */
 static size_t purge_find_groups(const purge_ctx_t *x, purge_group_t *groups)
 {
     size_t i = 0, n = 0, a;
@@ -4420,7 +4420,7 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
         return;
     }
     if (x.count == 0 && werrs == 0 && g_disorder_refused > 0) {
-        free(x.items);                       /* the name was found and refused for its order: no "not found" and no "no files purged" for it (review 66 S1) */
+        free(x.items);                       /* the name was found and refused for its order: no "not found" and no "no files purged" for it */
         return;
     }
     if (x.count == 0 && werrs == 0) {
@@ -4438,7 +4438,7 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
         size_t j = groups[gi].end, k;
         i = groups[gi].start;
         if (groups[gi].dup) {
-            /* Review 50 F1: grouping is by neighbours, and a name that a damaged directory holds in two records with another name between them is two groups: each
+            /* grouping is by neighbours, and a name that a damaged directory holds in two records with another name between them is two groups: each
                is healthy by itself, and the second one's deletes by number reach the version the first one kept (and an entry taken for an alias leaves a file in no
                directory). Every group of such a name is refused, once; the other names go on. */
             if (groups[gi].first) {
@@ -4449,12 +4449,12 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
             }
             continue;
         }
-        /* [i, j) are the versions of one name. They are kept by version number, never by the order the directory stores them in (review 48 F3: a
+        /* [i, j) are the versions of one name. They are kept by version number, never by the order the directory stores them in (a
            directory damaged or written by another tool can hold them out of order, and "the first `keep` stay" would then delete the newest data):
            sorted here, highest first, the first `keep` stay. Sorting and not refusing the name: the deletes name each version, so they are right
            whatever the stored order, and a refusal would leave the volume's owner no way to purge it. */
         qsort(x.items + i, j - i, sizeof(*x.items), purge_item_cmp);
-        /* Review 49 S1: the deletes name a version by its number, so a number that is not a usable one makes the delete reach another file: 0 is read as "the
+        /* the deletes name a version by its number, so a number that is not a usable one makes the delete reach another file: 0 is read as "the
            highest", a number over 32767 sorts above every real one, and two entries with one number delete the first match. A name like that is not purged (the
            other names go on); ods5check warns of it. Valid, different numbers in the wrong order are sorted and purged as above. */
         {
@@ -4509,7 +4509,7 @@ static void cmd_purge(ods2_volume_t *vol, const ods2_parsed_path_t *p, long keep
     free(x.items);
 }
 
-/* ---- TYPE with wildcards and comma lists (CORPUS 49.3) ----
+/* ---- TYPE with wildcards and comma lists ----
    For each file found by a wildcard, and for every file of a list but the first one named without a wildcard: a line with one space, a line with the full
    name (here without the device VMS prints in front: "[T]A1.TXT;1"), a line with one space, then the records. With no wildcard and no list there is no
    header (the old single-file TYPE). A wildcard without a version shows the highest version of each name in name order; ;* every version, highest first.
@@ -4552,7 +4552,7 @@ static int split_list(const char *arg, char elems[][ODS2_PATH_MAX + 16], int max
     const char *s = arg, *start = arg;
     char prev_dir[ODS2_PATH_MAX] = "";
     for (;; s++) {
-        /* a ^ escapes the character after it (^, is a comma in a name, ^^ a caret, ^[ and ^] brackets): it is a character of the name, never a separator or a bracket (review 66: TYPE
+        /* a ^ escapes the character after it (^, is a comma in a name, ^^ a caret, ^[ and ^] brackets): it is a character of the name, never a separator or a bracket (TYPE
            [D]sp^,c.txt was split at the escaped comma and typed [D]c.txt). The tokenizer drops quotes, so a comma that is not escaped is a separator even
            inside quotes: VMS wants ^, for a comma in an ODS-5 name. */
         if (*s == '^' && s[1] != '\0') { s++; continue; }
@@ -4627,7 +4627,7 @@ static bool cmd_type_list(ods2_volume_t *vol, const char *arg, bool raw, bool li
     return true;
 }
 
-/* ---- SET FILE/PROTECTION=(...) and SET FILE/OWNER_UIC=[g,m] (CORPUS 49.4, 49.7, 49.8) ---- */
+/* ---- SET FILE/PROTECTION=(...) and SET FILE/OWNER_UIC=[g,m] ---- */
 
 /* A protection specification: the fields named, each with its four denial bits. mask/value are the whole FH2$W_FILEPROT word's parts. */
 static bool parse_protection_spec(const char *text, uint16_t *mask, uint16_t *value, char *bad, size_t badcap)
@@ -4638,7 +4638,7 @@ static bool parse_protection_spec(const char *text, uint16_t *mask, uint16_t *va
     *mask = 0;
     *value = 0;
     if (n >= 2 && text[0] == '(' && text[n - 1] == ')') {
-        if (n - 2 >= sizeof(buf)) { snprintf(bad, badcap, "TOOLONG"); return false; }      /* review 48 F1: a list that does not fit is refused */
+        if (n - 2 >= sizeof(buf)) { snprintf(bad, badcap, "TOOLONG"); return false; }      /* a list that does not fit is refused */
         memcpy(buf, text + 1, n - 2);
         buf[n - 2] = '\0';
     }
@@ -4843,7 +4843,7 @@ static void cmd_set_file_security(ods2_volume_t *vol, const char *quals, const c
     g_disorder_mode = 0;
     if (refused) return;                     /* the path was refused and said so */
     if (x.found == 0 && werrs == 0 && g_disorder_refused > 0) {
-        return;                              /* found and refused for its order: no SEARCHFAIL for it (review 66 S1) */
+        return;                              /* found and refused for its order: no SEARCHFAIL for it */
     }
     if (x.found == 0 && werrs == 0) {
         char echo[ODS2_PATH_MAX + 32];
@@ -5263,7 +5263,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             k++;
         }
         if (!fits) {
-            report_error("%%ODS2-E-IVQUAL, the qualifiers are longer than %d characters: not run\n", (int) sizeof(quals_buf) - 1);     /* review 48 F2 */
+            report_error("%%ODS2-E-IVQUAL, the qualifiers are longer than %d characters: not run\n", (int) sizeof(quals_buf) - 1);
             return true;
         }
         if (k >= n) {
@@ -5271,7 +5271,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             return true;
         }
         if (k + 1 < n) {
-            /* review 49 N2: a second spec was silently ignored */
+            /* a second spec was silently ignored */
             report_error("%%SET-F-TOOMANY, SET FILE takes one file specification, and \"%s\" follows \"%s\": nothing is changed (run SET FILE once for each%s)\n", tokens[k + 1], tokens[k],
                          tokens[k + 1][0] == '/' ? "; qualifiers go before the spec, SET FILE/LOG/PROTECTION=(...) spec" : "");
             return true;
@@ -5289,7 +5289,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             char q[64];
             size_t ql = strcspn(qs + 1, "/");
             if (ql >= sizeof(q)) {
-                report_error("%%PURGE-F-IVQUAL, a qualifier is longer than %d characters: not run\n", (int) sizeof(q) - 1);      /* review 49 N1: refused, never cut */
+                report_error("%%PURGE-F-IVQUAL, a qualifier is longer than %d characters: not run\n", (int) sizeof(q) - 1);      /* refused, never cut */
                 return true;
             }
             memcpy(q, qs + 1, ql);
@@ -5312,7 +5312,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             qs += 1 + strcspn(qs + 1, "/");
         }
         if (n > 2) {
-            /* review 49 / N7: a second spec was silently ignored; a user who types two could think both were purged */
+            /* / N7: a second spec was silently ignored; a user who types two could think both were purged */
             report_error("%%PURGE-F-TOOMANY, PURGE takes one file specification, and \"%s\" follows \"%s\": nothing is purged (run PURGE once for each%s)\n", tokens[2], tokens[1],
                          tokens[2][0] == '/' ? "; qualifiers go on the command word, PURGE/LOG spec" : "");
             return true;
@@ -5444,7 +5444,7 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             report_error("%%ODS2-E-NOPARM, usage: RENAME <old-path> <new-path>\n");
             return true;
         }
-        if (strlen(tokens[1]) >= ODS2_PATH_MAX || strlen(tokens[2]) >= ODS2_PATH_MAX) {            /* review 69 recheck R1: never cut a specification to fit a buffer */
+        if (strlen(tokens[1]) >= ODS2_PATH_MAX || strlen(tokens[2]) >= ODS2_PATH_MAX) {            /* never cut a specification to fit a buffer */
             report_error("%%ODS2-E-BADPATH, a file specification is too long (%d characters at most)\n", ODS2_PATH_MAX - 1);
             return true;
         }
@@ -5467,8 +5467,8 @@ static bool execute_line_inner(ods2_volume_t *vol, char *line)
             report_error("%%ODS2-E-BADPATH, could not parse the paths\n");
             return true;
         }
-        /* another device: the one volume of this session is the only one a file can go to (VMS: NOTSAMEDEV, CORPUS 65.6, nothing changed). The device parts typed must be the same, or, when only the new
-           name has one, name this volume by its label; a device name that does not fit, a node, a quoted or a doubled device is refused (review 69 S1, N1) */
+        /* another device: the one volume of this session is the only one a file can go to (VMS: NOTSAMEDEV, nothing changed). The device parts typed must be the same, or, when only the new
+           name has one, name this volume by its label; a device name that does not fit, a node, a quoted or a doubled device is refused (N1) */
         if (bad1 || bad2 || dev2[0] != '\0') {
             char label[13];
             size_t k, len = 12;
@@ -5579,7 +5579,7 @@ int main(int argc, char **argv)
         if (ods2_indexf_ext_looks_ods2v2(&vol)) {
             fprintf(stderr, "%%ODS2-W-INDEXEXT, INDEXF.SYS has an extension header that looks like one ods2v2 made (map at word "
                             "100 on ODS-2, or level 5 behind a level 2.1 primary): V8.4 crashes (BUGCHECK UNXSIGNAL) on the "
-                            "first file creation on this volume (CORPUS 37/38): mount it on VMS only with /NOWRITE. This may be "
+                            "first file creation on this volume: mount it on VMS only with /NOWRITE. This may be "
                             "wrong: it is a guess at what VMS does not write\n");
         }
         if (ods2_indexf_growth_unfinished(&vol)) {
@@ -5613,7 +5613,7 @@ int main(int argc, char **argv)
         if (r.ok) ods2_dismount(&vol);
         r = ods2_mount_write_opts(argv[1], &vol, mount_flags);
         if (!r.ok && (strstr(r.problem, ODS2_QUOTA_ACTIVE_TEXT) != NULL || strstr(r.problem, ODS2_QUOTA_UNKNOWN_TEXT) != NULL)) {
-            /* active disk quotas (CORPUS 71/72): read the volume, refuse every write with the reason */
+            /* active disk quotas: read the volume, refuse every write with the reason */
             char why[640];
             ods2_result_t r_read;
             snprintf(why, sizeof(why), "%s", r.problem);
@@ -5658,7 +5658,7 @@ int main(int argc, char **argv)
                 if (!keep_going) break;
             }
         }
-        /* commands fed on standard input (not a terminal) carry their status as a script does: 1 if any command failed (review 74 S1) */
+        /* commands fed on standard input (not a terminal) carry their status as a script does: 1 if any command failed */
         if (!isatty(STDIN_FILENO) && g_command_failed) exit_code = 1;
     } else if (argv[2][0] == '@') {
         exit_code = run_script(&vol, argv[2] + 1);

@@ -4,7 +4,7 @@
 # cli_escdot_check.sh - a file spelling with an escaped dot and no other dot ("a^.b") names the file "a.b" with the NULL
 # type, stored "a.b." (VMS: DIR shows it as a^.b.); "a.b" is name a, type b, stored "a.b". The two are different files. The
 # one-file commands (COPY, DELETE, TYPE, SET/EXPORT paths that look a file up, SYMLINK, LINK) completed the name from the
-# unescaped literal "a.b", which holds a dot, so a^.b named the file a.b (review 26b N6). Called by `make test`; run from the
+# unescaped literal "a.b", which holds a dot, so a^.b named the file a.b. Called by `make test`; run from the
 # project root.
 
 TMP=samples/cli_escdot_tmp

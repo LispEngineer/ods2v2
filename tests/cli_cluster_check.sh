@@ -3,10 +3,10 @@
 #
 # cli_cluster_check.sh - cluster factors up to 16,380 (LARGE_VOLUMES.md 4). HM2$W_CLUSTER is a word and HM2$W_IBMAPVBN = 4c + 1
 # must fit one, so a volume can have a cluster factor up to 16,383; but VMS INITIALIZE/CLUSTER_SIZE takes 1 to 16,380 only (V8.4 and
-# V7.3-2: CORPUS 36.2, 39), and ods2_init follows it. Volumes of 1 GiB with cluster factors 3 (the VAX default: not a power of
+# V7.3-2), and ods2_init follows it. Volumes of 1 GiB with cluster factors 3 (the VAX default: not a power of
 # two, which catches any "% c" assumption), 255, 256, 257, 4,095 and 16,380: make a directory and a file, relabel, delete,
 # ods5check. 16,381 and above are refused; --cluster-over-limit allows 16,381 to 16,383 (V8.4 and V7.3-2 mount and write such a
-# volume, CORPUS 36.1, 39: they are made, read, written and checked here) but not 16,384 (4c + 1 would not fit a word), and a
+# volume: they are made, read, written and checked here) but not 16,384 (4c + 1 would not fit a word), and a
 # refused command prints no warning. Called by `make test`; run from the project root.
 
 TMP=samples/cli_cluster_tmp
@@ -47,14 +47,14 @@ for spec in 2:3 2:255 2:256 2:257 2:4095 2:16380 5:16380; do
         "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1) $($ODS2 "$img" 'SHOW VOLUME' 2>&1 | grep -o RENAMED | head -1)"
     check "... DELETE" "1" "$($ODS2 "$img" 'DELETE [A]X.TXT' 2>&1 | grep -c DELETED)"
 done
-# P1 2: INITIALIZE/CLUSTER_SIZE accepts 1 to 16,380 on V8.4 (CORPUS 36.2) and V7.3-2 (CORPUS 39) and refuses 16,381 and above
+# P1 2: INITIALIZE/CLUSTER_SIZE accepts 1 to 16,380 on V8.4 and V7.3-2 and refuses 16,381 and above
 # with %INIT-F-BADCLUSTER; ods2_init follows it. A volume with cluster 16,381 to 16,383 (HM2$W_IBMAPVBN = 4c + 1 still fits a word)
-# is read and written by V8.4 and V7.3-2 (CORPUS 36.1, 39), so it must keep being read and written: --cluster-over-limit makes one.
+# is read and written by V8.4 and V7.3-2, so it must keep being read and written: --cluster-over-limit makes one.
 for c in 16381 16383 16384 65535; do
     rm -f "$TMP/c.img"
     $INIT "$TMP/c.img" 1G --structure=2 --cluster=$c >/dev/null 2>"$TMP/err"
     check "a cluster factor of $c is refused (Alpha INITIALIZE accepts 16,380 at most; the text says it is Alpha's and that the VAX takes 16,381 and 16,382)" "1 no file 1 1" \
-        "$(grep -c 'at most 16380' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'Alpha V8.4 and V7.3-2' "$TMP/err") $(grep -c 'VAX V7.3.*16381 and 16382.*CORPUS 40.2' "$TMP/err")"
+        "$(grep -c 'at most 16380' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'Alpha V8.4 and V7.3-2' "$TMP/err") $(grep -c 'VAX V7.3.*16381 and 16382' "$TMP/err")"
 done
 rm -f "$TMP/c.img"
 $INIT "$TMP/c.img" 1G --structure=2 --cluster=16384 --cluster-over-limit >/dev/null 2>"$TMP/err"
@@ -64,16 +64,16 @@ for spec in 2:16381 2:16383 5:16383; do
     img="$TMP/c.img"
     rm -f "$img"
     $INIT "$img" 1G --structure=$level --cluster=$c --cluster-over-limit --label=OVER >/dev/null 2>"$TMP/err"
-    check "ODS-$level cluster $c with --cluster-over-limit: made, with a warning that Alpha INITIALIZE refuses it, that the VAX takes 16,381 and 16,382 (and none of a minimum)" "1 0 1 1 1" "$(grep -c 'INITIALIZE take 16,380' "$TMP/err") $(grep -c 'refuses less' "$TMP/err") $(grep -c 'VAX V7.3.*16,381 and 16,382.*CORPUS 40.2' "$TMP/err") $(grep -c 'cluster 16,383 was mounted and written by V8.4 and V7.3-2 (ODS-2 and ODS-5) and by VAX V7.3 (ODS-2; its ODS-5 one was mounted, not written)' "$TMP/err") $(grep -c 'with 16,381 and 16,382 were not tried' "$TMP/err")"
+    check "ODS-$level cluster $c with --cluster-over-limit: made, with a warning that Alpha INITIALIZE refuses it, that the VAX takes 16,381 and 16,382 (and none of a minimum)" "1 0 1 1 1" "$(grep -c 'INITIALIZE take 16,380' "$TMP/err") $(grep -c 'refuses less' "$TMP/err") $(grep -c 'VAX V7.3.*16,381 and 16,382' "$TMP/err") $(grep -c 'cluster 16,383 was mounted and written by V8.4 and V7.3-2 (ODS-2 and ODS-5) and by VAX V7.3 (ODS-2; its ODS-5 one was mounted, not written)' "$TMP/err") $(grep -c 'with 16,381 and 16,382 were not tried' "$TMP/err")"
     out2=$($ODS2 "$img" "COPY $TMP/f.txt [000000]X.TXT" 2>&1)
     check "... a file is copied in and read back" "1 cluster test" "$(echo "$out2" | grep -c COPIED) $($ODS2 "$img" 'TYPE [000000]X.TXT' 2>&1 | tail -1)"
     check "... ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 done
 # P1 2 / review 31 N2: HP's INITIALIZE text (DCL Dictionary, /CLUSTER_SIZE) gives a minimum cluster factor, ceil(blocks / (65535 x 4096)),
 # so that the storage bitmap fits in 65,535 blocks; VAX V7.3 INITIALIZE of 2,147,483,632 blocks, of the values tried: 1, 2, 4 and 8
-# refused, 9-16 accepted (11 not tried), 17 and up refused (CORPUS 40.1; ods2_init enforces the lower bound only).
+# refused, 9-16 accepted (11 not tried), 17 and up refused (ods2_init enforces the lower bound only).
 # ods2_init refuses less (cluster 8 there: 65,536 bitmap blocks); --cluster-over-limit makes the volume with a warning that says
-# what VMS does with it (CORPUS 41, 43: V8.4, V7.3-2 and VAX V7.3 refuse to mount it, %MOUNT-F-FILESTRUCT; the same size with the minimum cluster mounts); the default cluster is raised to the minimum where 16 is too small (above 4,294,901,760
+# what VMS does with it (V8.4, V7.3-2 and VAX V7.3 refuse to mount it, %MOUNT-F-FILESTRUCT; the same size with the minimum cluster mounts); the default cluster is raised to the minimum where 16 is too small (above 4,294,901,760
 # blocks). Sparse images; the small-cluster volume is read and written by ods2v2 and checked.
 big=2147483632
 rm -f "$TMP/c.img"
@@ -84,8 +84,8 @@ fi
 rm -f "$TMP/c.img"
 if [ $skipbig = 0 ]; then
 $INIT "$TMP/c.img" $big --structure=2 --cluster=8 >/dev/null 2>"$TMP/err"
-check "$big blocks, cluster 8: refused (the minimum is 9), no image, and the text gives the CORPUS 41, 43 result (V8.4, V7.3-2 and VAX V7.3 refuse to mount it, the minimum cluster mounts), cites CORPUS 40, no session name, no 'not been measured' or 'not yet measured' and no crash caution" "1 no file 1 1 0 1 0 0 1 0" \
-    "$(grep -c 'at least 9' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'storage bitmap' "$TMP/err") $(grep -c 'V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%MOUNT-F-FILESTRUCT, CORPUS 41, 43); the same size with the minimum cluster mounts (41.1, 43)' "$TMP/err") $(grep -c -e 'not been measured' -e 'not yet measured' "$TMP/err") $(grep -c 'CORPUS 40' "$TMP/err") $(grep -c 'ods5-vms3' "$TMP/err") $(grep -c 'SCB block would exceed' "$TMP/err") $(grep -c 'of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried)' "$TMP/err") $(grep -c -i 'crash' "$TMP/err")"
+check "$big blocks, cluster 8: refused (the minimum is 9), no image, and the text gives the mount result (V8.4, V7.3-2 and VAX V7.3 refuse to mount it, the minimum cluster mounts), no session name, no 'not been measured' or 'not yet measured' and no crash caution" "1 no file 1 1 0 0 0 1 0" \
+    "$(grep -c 'at least 9' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'storage bitmap' "$TMP/err") $(grep -c 'V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%MOUNT-F-FILESTRUCT); the same size with the minimum cluster mounts' "$TMP/err") $(grep -c -e 'not been measured' -e 'not yet measured' "$TMP/err") $(grep -c 'ods5-' "$TMP/err") $(grep -c 'SCB block would exceed' "$TMP/err") $(grep -c 'of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried)' "$TMP/err") $(grep -c -i 'crash' "$TMP/err")"
 rm -f "$TMP/c.img"
 $INIT "$TMP/c.img" $big --structure=2 --cluster=9 >/dev/null 2>"$TMP/err"
 check "$big blocks, cluster 9: made, with no warning about the cluster" "0 file" \
@@ -96,8 +96,8 @@ check "$big blocks, cluster 9 with --cluster-over-limit: made, and no below-mini
     "$(grep -c 'INITIALIZE refuses' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file')"
 rm -f "$TMP/c.img"
 $INIT "$TMP/c.img" $big --structure=2 --cluster=8 --cluster-over-limit --label=MINCL >/dev/null 2>"$TMP/err"
-check "$big blocks, cluster 8 with --cluster-over-limit: made, warned that VMS INITIALIZE refuses it and gives the CORPUS 41, 43 mount result (CORPUS 40, no session name, no 'not been measured' or 'not yet measured', no crash caution)" "1 1 file 1 0 0 1 0 0" \
-    "$(grep -c 'INITIALIZE refuses' "$TMP/err") $(grep -c 'V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%MOUNT-F-FILESTRUCT, CORPUS 41, 43); the same size with the minimum cluster mounts (41.1, 43)' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'INITIALIZE refuses.*CORPUS 40.1' "$TMP/err") $(grep -c 'ods5-vms3' "$TMP/err") $(grep -c 'SCB block would exceed' "$TMP/err") $(grep -c 'of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried)' "$TMP/err") $(grep -c -e 'not been measured' -e 'not yet measured' "$TMP/err") $(grep -c -i 'crash' "$TMP/err")"
+check "$big blocks, cluster 8 with --cluster-over-limit: made, warned that VMS INITIALIZE refuses it and gives the mount result (no session name, no 'not been measured' or 'not yet measured', no crash caution)" "1 1 file 1 0 0 1 0 0" \
+    "$(grep -c 'INITIALIZE refuses' "$TMP/err") $(grep -c 'V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%MOUNT-F-FILESTRUCT); the same size with the minimum cluster mounts' "$TMP/err") $([ -e "$TMP/c.img" ] && echo file || echo 'no file') $(grep -c 'INITIALIZE refuses' "$TMP/err") $(grep -c 'ods5-' "$TMP/err") $(grep -c 'SCB block would exceed' "$TMP/err") $(grep -c 'of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried)' "$TMP/err") $(grep -c -e 'not been measured' -e 'not yet measured' "$TMP/err") $(grep -c -i 'crash' "$TMP/err")"
 out2=$($ODS2 "$TMP/c.img" "COPY $TMP/f.txt [000000]X.TXT" 2>&1)
 check "... a file is copied in and read back, SHOW VOLUME gives cluster 8" "1 cluster test 8" \
     "$(echo "$out2" | grep -c COPIED) $($ODS2 "$TMP/c.img" 'TYPE [000000]X.TXT' 2>&1 | tail -1) $($ODS2 "$TMP/c.img" 'SHOW VOLUME' 2>&1 | awk '/Cluster size:/ {print $3}')"

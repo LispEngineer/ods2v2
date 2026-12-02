@@ -99,7 +99,7 @@ int main(void)
         for (i = 96; i < 100; i++) {
             assert(header[i] == ' ');
         }
-        /* bytes 100-101: FI2$W_REVISION, binary - NOT a space: 0 for a directory made by CREATE/DIRECTORY (CORPUS 53; follow-up c), 1 for a file. */
+        /* bytes 100-101: FI2$W_REVISION, binary - NOT a space: 0 for a directory made by CREATE/DIRECTORY (follow-up c), 1 for a file. */
         assert(header[100] == 0 && header[101] == 0);
         /* bytes 102-117: FI2$Q_CREDATE/REVDATE, binary timestamps -
            just confirm they're plausible non-zero values (an actual
@@ -173,7 +173,7 @@ int main(void)
         printf("PASS: a file's fileowner_uic/fileprot/recprot/revision match real VMS-written values (RECPROT 0)\n");
     }
 
-    /* A directory header at level 2 as VMS's CREATE/DIRECTORY makes it (CORPUS 49 and 53: the directories of the VAX V7.3 and V8.4 ODS-2 step 0 containers): protection
+    /* A directory header at level 2 as VMS's CREATE/DIRECTORY makes it (the directories of the VAX V7.3 and V8.4 ODS-2 step 0 containers): protection
        0xBA88 (S:RWE,O:RWE,G:RE,W:E), record protection 0, revision 0 (a file's is 1). Follow-up c. */
     {
         uint8_t dh[512];
@@ -189,7 +189,7 @@ int main(void)
         printf("PASS: a level 2 directory header has protection 0xBA88, record protection 0 and revision 0\n");
     }
 
-    /* Extension headers at level 2 as VMS makes them (follow-up d; CORPUS 58.6 and the VMS-made extension headers of asim5-frag-sf-2.img and phvs2-ods2v: 12 of 12): IDOFFSET 40,
+    /* Extension headers at level 2 as VMS makes them (follow-up d and the VMS-made extension headers of alpha84-frag-sf-2.img and vax73-ods2: 12 of 12): IDOFFSET 40,
        MPOFFSET 50 words (byte 100), ACOFFSET and RSOFFSET 255, the "ident area" the 20-byte file name only (no revision, no dates, no FILENAMEXT), the map straight after and up to
        204 words (102 Format 1 pointers). The INDEXF.SYS extension header (the spec flag reserved_recprot, which ods2_volume.c sets for it) and the level 5 one are unchanged. */
     {
@@ -234,7 +234,7 @@ int main(void)
         printf("PASS: the INDEXF.SYS extension header (MPOFFSET 100) and the level 5 one (MPOFFSET 50) are unchanged\n");
     }
 
-    /* Review 79 E1: ods2_header_set_name on a header whose IDOFFSET / MPOFFSET are not usable (a damaged header) refuses and writes nothing. The header is a heap block of exactly 512 bytes, so
+    /* ods2_header_set_name on a header whose IDOFFSET / MPOFFSET are not usable (a damaged header) refuses and writes nothing. The header is a heap block of exactly 512 bytes, so
        that AddressSanitizer reports any byte written or read outside it (a negative length for the zero fill, a name written past the block). */
     {
         static const unsigned offs[][2] = { { 0, 50 }, { 39, 50 }, { 40, 39 }, { 50, 40 }, { 255, 255 }, { 250, 255 }, { 200, 100 }, { 40, 40 }, { 45, 45 } };
@@ -264,7 +264,7 @@ int main(void)
                 nref++;
             }
         }
-        printf("PASS: ods2_header_set_name refuses (and writes nothing) for %u unusable IDOFFSET/MPOFFSET pairs, both levels (review 79 E1)\n", nref);
+        printf("PASS: ods2_header_set_name refuses (and writes nothing) for %u unusable IDOFFSET/MPOFFSET pairs, both levels\n", nref);
     }
 
     printf("\nods2_header_build_selftest: all checks passed\n");

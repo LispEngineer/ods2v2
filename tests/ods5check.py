@@ -209,7 +209,7 @@ def parse_ident(b, fnd, where):
     if b[4] == 0 and b[5] == 0:  # primary header (seg_num is u16 at 4)
         need = max(120, 76 + namelen)
         need += need % 2
-        # The map starts AT OR ABOVE what the name needs (CORPUS 67.5, V8.4: a long name renamed to a short one keeps its MPOFFSET, the ident area keeps its length and the name field is
+        # The map starts AT OR ABOVE what the name needs (V8.4: a long name renamed to a short one keeps its MPOFFSET, the ident area keeps its length and the name field is
         # zero-filled to its end; short to long moves the map UP). Below it, or with anything but zeros in the slack: an error.
         if mpo < ido + need and not (control & 0x10):
             fnd.err('%s: MPOFFSET %d bytes, at least %d for a %d-byte name' % (where, mpo, ido + need, namelen))
@@ -444,11 +444,11 @@ def main():
                 # of INDEXF.SYS has been seen: if VMS made one like that, this warning is wrong.
                 FUTURE_SEEN['ods2v2_ext'] = True
                 fnd.err('%s: extension header %d looks like one ods2v2 made (map at word 100 on ODS-2, or level 5 behind a level 2.1 '
-                        'primary): V8.4 crashes (BUGCHECK UNXSIGNAL) on the first file creation on this volume (CORPUS 37/38): '
+                        'primary): V8.4 crashes (BUGCHECK UNXSIGNAL) on the first file creation on this volume: '
                         'mount it on VMS only with /NOWRITE (ANALYZE gives OPENINDEX, files behind the first extension header '
                         'are "no such file"). This may be wrong: it is a guess at what VMS does not write, and no VMS-made '
                         'extension header of INDEXF.SYS has been seen' % (where, efn))
-            # review 61 S3: EXT_FID names the extension header by number AND sequence; the header's own file id must carry that sequence (every VMS-made chain of the corpus does)
+            # EXT_FID names the extension header by number AND sequence; the header's own file id must carry that sequence (every VMS-made chain of the corpus does)
             if u16(cur, 16) != u16(nb, 10):
                 fnd.err('%s: EXT_FID names extension header %d with sequence %d, but that header is sequence %d (ods2 refuses to read the file through it)' % (where, efn, u16(cur, 16), u16(nb, 10)))
             if u16(nb, 4) != len(segs):
@@ -456,7 +456,7 @@ def main():
             if u16(nb, 66) | (nb[71] << 16) != n:
                 fnd.err('%s: extension header %d back link is %d' % (where, efn, u16(nb, 66)))
             elif u16(nb, 68) != u16(b, 10):
-                # review 59 S1: the back link names the primary header by number AND sequence; every VMS-made extension header of the corpus (248) carries the primary's sequence
+                # the back link names the primary header by number AND sequence; every VMS-made extension header of the corpus (248) carries the primary's sequence
                 fnd.err('%s: extension header %d back link sequence is %d, not the primary header\'s %d (ods2 refuses to read the file through it)' % (where, efn, u16(nb, 68), u16(b, 10)))
             exts += decode_map(nb, fnd, '%s ext %d' % (where, efn))
             segs.append(efn)
@@ -486,7 +486,7 @@ def main():
             fnd.warn('%s: link count 0 on a volume with HARDLINKS (V8.4 ANALYZE: %%ANALDISK-W-LINKCOUNT, the count should be 1)' % where)
         if b[7] == 5:
             # FH2$W_LINKCOUNT as VMS V8.4 writes it (measured on VMS-made images only: ODS5T/ODS5T6 with
-            # HARDLINKS: 1 or more; ASIM8ODS5, AXP2ODS5 and the archive images without: 0)
+            # HARDLINKS: 1 or more; the VMS-made volumes without: 0)
             lc = u16(b, 74)
             if (v.volchar & 0x40):
                 if lc < 1:
@@ -510,7 +510,7 @@ def main():
         data = b''.join(v.blk(l, c) for l, c in bx)
         scb = data[:512]
         bits = data[512:]
-        # the storage control block against the home block (review 57 item 4): VMS V7.3 answers a wrong one with %ANALDISK-W-CHKSCB and nothing here looked at these fields. The
+        # the storage control block against the home block: VMS V7.3 answers a wrong one with %ANALDISK-W-CHKSCB and nothing here looked at these fields. The
         # structure level and the cluster factor are the home block's, the volume size does not lie past the end of the image, the checksum word (the word sum of words 0 to 254)
         # is right, and the block-size field is 1 as INITIALIZE writes it (every VMS-made SCB of the corpus; 219 images). The starter volume's placeholder (volume size all ones)
         # is not judged.
@@ -521,7 +521,7 @@ def main():
                 fnd.err('SCB cluster factor %d is not the home block\'s %d' % (u16(scb, 2), v.cluster))
             if u32(scb, 4) > v.size_blocks:
                 fnd.err('SCB volume size %d is past the end of the image (%d blocks)' % (u32(scb, 4), v.size_blocks))
-            # review 59 S0: a volume size that is implausibly small. 0 is no size; and the volume cannot be smaller than the data on it (the last block any file owns, less the one
+            # a volume size that is implausibly small. 0 is no size; and the volume cannot be smaller than the data on it (the last block any file owns, less the one
             # partial cluster VMS gives BADBLK.SYS past the last whole cluster) or than its own file count (every file has a header block). 143 corpus SCBs: none breaks either.
             if u32(scb, 4) == 0:
                 fnd.err('SCB volume size 0 is not a size')
@@ -598,7 +598,7 @@ def main():
         kind = {4: 'Stream', 5: 'Stream_LF', 6: 'Stream_CR'}[rfm]
         if longest > 32767 and maxrec == 0:
             # VMS's own state for a binary stream file with no line ends: MRS 0 and LRL at most 32767 (or 0), and no record length
-            # can hold the record (52 such files on the AXP1 system disk); measured (V7.3, V7.3-2, V8.4): record-mode reads fail
+            # can hold the record (52 such files on the Alpha system disk); measured (V7.3, V7.3-2, V8.4): record-mode reads fail
             fnd.info('file %d (%s): a %s file with a record of %d bytes (LRL %d, MRS 0): a record longer than 32,767 bytes: no VMS '
                      'version tested (V7.3, V7.3-2, V8.4) reads it in record mode (TYPE, COPY to NL:, CHECKSUM\'s default, READ fail '
                      'with RTB; with LRL 0, COPY to NL: fails with RSZ; CONVERT drops the whole file); block mode (COPY file to file, BACKUP) and V8.4 CHECKSUM/ALGORITHM=MD5 '
@@ -625,7 +625,7 @@ def main():
                      'COPY to disk work; SET FILE/ATTRIBUTES=(MRS:0) repairs it (LRL the longest record)' %
                      (n, d['name'] if d else '?', kind, longest, lrl))
         # (a non-zero MRS that is enough with an LRL below the record, e.g. MRS 4000, LRL 512, a 900-byte line: no message; measured on V8.4
-        # and VAX V7.3, CORPUS 29: TYPE, COPY, CHECKSUM, CONVERT, SEARCH, BACKUP and READ read it fully - RMS applies the MRS when it
+        # and VAX V7.3: TYPE, COPY, CHECKSUM, CONVERT, SEARCH, BACKUP and READ read it fully - RMS applies the MRS when it
         # is not 0)
 
     # --- directories ---
@@ -693,7 +693,7 @@ def main():
                 if v.level == 2 and nm.startswith('-') and nm.upper().endswith('.DIR'):
                     # DCL reads a '-' that starts a directory component as "the parent directory" and ODS-2 has no '^' escape
                     # (ODS-5 has: ^-): VAX V7.3 cannot name anything inside such a directory (%CLI-W-PARSEFAIL, %RMS-F-SYN);
-                    # Alpha V8.4 can (measured, CORPUS 26)
+                    # Alpha V8.4 can (measured)
                     fnd.warn('%s: directory %r starts with "-": VAX VMS (V7.3) reads a leading "-" as the parent directory and '
                              'cannot reach files inside (%%RMS-F-SYN); Alpha V8.4 can' % (where, nm))
                 if prevkey is not None and not ignore_order:
@@ -702,7 +702,7 @@ def main():
                     elif key == prevkey:
                         # continuation record of the same name: versions must continue downward
                         pass
-                # the versions of a name run newest first across its records too (review 28 b): a continuation record
+                # the versions of a name run newest first across its records too: a continuation record
                 # starts below the last version of the record before it
                 # (the same name exactly: on ODS-5 'lp.COM' and 'LP.COM' are two names that sort together)
                 prevver = carried if (prevkey == key and prevnm == nm and carried is not None) else None
@@ -713,7 +713,7 @@ def main():
                     fid = (u16(blk, ent + 2), u16(blk, ent + 4), blk[ent + 6], blk[ent + 7])
                     lst.append((nm, ntype, ver, fid, flags, vl))
                     if prevver is not None and ver >= prevver:
-                        fnd.err('%s: BAD_VERSORDER, version ordering incorrect: the versions of %r are %d and %d (a name\'s versions are stored newest first; VMS ANALYZE: %%ANALDISK-W-BAD_VERSORDER, CORPUS 66.4)' % (where, nm, prevver, ver))
+                        fnd.err('%s: BAD_VERSORDER, version ordering incorrect: the versions of %r are %d and %d (a name\'s versions are stored newest first; VMS ANALYZE: %%ANALDISK-W-BAD_VERSORDER)' % (where, nm, prevver, ver))
                     prevver = ver
                     ent += 8
                 carried = prevver
@@ -723,7 +723,7 @@ def main():
                 fnd.err('%s block %d: empty block inside the EOF' % (where, bi + 1))
         seen_nv = set()
         for ent in lst:
-            key = (ent[0], ent[2])   # exact: the VMS-made asim8 ODS-5 disk has lp.COM and LP.COM in one directory
+            key = (ent[0], ent[2])   # exact: the VMS-made alpha-ods5 ODS-5 disk has lp.COM and LP.COM in one directory
             if key in seen_nv:
                 fnd.err('%s: two entries for %r;%d' % (where, ent[0], ent[2]))
             seen_nv.add(key)
@@ -738,10 +738,10 @@ def main():
     entry_count = {}          # file number -> the entries that name it (one of them for the file's primary name, the others links or aliases)
     for dn, lst in entries.items():
         # An entry whose version limit is 1 makes VMS purge version 1 as soon as it makes version 2: every VMS-made user
-        # entry has 32767 or the directory's default (AXP1SYS: 40,000 of them, none with 1), and ods2v2 wrote 1 on ODS-2
+        # entry has 32767 or the directory's default (a VMS-made Alpha system disk: 40,000 of them, none with 1), and ods2v2 wrote 1 on ODS-2
         # until the fix. Not judged: the reserved files' entries in the MFD, and a directory's own entry (judged by the
         # header's directory bit, not the name): OpenVMS VAX V7.3 writes 1 for the directories it creates below [000000]
-        # (physical VAX96 run 1), and a directory has no versions.
+        # (a real VAX run 1), and a directory has no versions.
         vl1 = []
         for nm, ntype, ver, fid, flags, vl in lst:
             fn = fid[0] | (fid[3] << 16)
@@ -758,7 +758,7 @@ def main():
                 referenced.add(fnum)
             if hd is None:
                 if fnum in pending:
-                    # VMS removes the entry before it frees anything; on the VMS-made AXP1 system disk none of
+                    # VMS removes the entry before it frees anything; on the VMS-made Alpha system disk none of
                     # its 9 marked headers is listed. An entry for one is a half-done delete (ours, or damage).
                     fnd.err('dir %d: %r;%d -> file %d, which is marked for delete (a half-done delete)' % (dn, nm, ver, fnum))
                 elif fnum in deleted or not idx_used(fnum):
@@ -782,11 +782,11 @@ def main():
             bl = u16(hd, 66) | (hd[71] << 16)
             if bl == dn:
                 dir_of_primary.setdefault(fnum, []).append((nm, ver))
-    # A directory entered more than once (review 71): the second stopped state of a RENAME of a directory (one directory, two entries), or an alias made on VMS. A WARNING, counting only entries whose WHOLE
+    # A directory entered more than once: the second stopped state of a RENAME of a directory (one directory, two entries), or an alias made on VMS. A WARNING, counting only entries whose WHOLE
     # file ID matches the header. A directory entered inside its own subtree is a CYCLE: an ERROR of its own (VMS's [...] walks never end on it).
     for n, (b, d) in prim.items():
         if n > 10 and (u32(b, 52) & 0x2000) and entry_count.get(n, 0) >= 2:
-            # INFO, not a warning (review 72 S2): VMS makes such directories (SET FILE/ENTER on a directory) and its ANALYZE says nothing; shown with -v
+            # INFO, not a warning: VMS makes such directories (SET FILE/ENTER on a directory) and its ANALYZE says nothing; shown with -v
             fnd.info('directory %d (%s) is entered %d times (the second stopped state of a RENAME of a directory, or an alias; VMS can make one)' % (n, d['name'] if d else '?', entry_count[n]))
     colour = {}
     for root in sorted(dir_edges):
@@ -808,7 +808,7 @@ def main():
                 colour[nxt] = 1
                 stack.append((nxt, iter(dir_edges.get(nxt, []))))
     if v.level == 5 and (v.volchar & 0x40):
-        # On a HARDLINKS volume a file's link count is the number of entries that name it: equal for all 4,185 files of five volumes VMS wrote (review 67 F4). Unequal: a RENAME that was
+        # On a HARDLINKS volume a file's link count is the number of entries that name it: equal for all 4,185 files of five volumes VMS wrote. Unequal: a RENAME that was
         # stopped after its first write (the count + 1, no new entry yet) or after the old entry went and before the count came back (ods2v2 leaves the count too HIGH on purpose: too low
         # would let a DELETE of one name free a file another name still enters), or a LINK or DELETE that was stopped. A DELETE of such a file takes the count down and removes the entry:
         # the file stays, in no directory (a lost file)
@@ -832,7 +832,7 @@ def main():
         elif bl not in entries:
             fnd.err('file %d: back link %d is not a directory' % (n, bl))
         elif n not in dir_of_primary:
-            # a WARNING, as VMS's ANALYZE rates it (CORPUS 70: %ANALDISK-W-BACKLINK naming the source entry; V8.4 both levels and the VAX): the first stopped state of a RENAME into another directory
+            # a WARNING, as VMS's ANALYZE rates it (%ANALDISK-W-BACKLINK naming the source entry; V8.4 both levels and the VAX): the first stopped state of a RENAME into another directory
             fnd.warn('file %d (%s): its back link directory %d has no entry for it (a RENAME into another directory that was stopped after its header write; VMS ANALYZE: W-BACKLINK)' % (n, d['name'] if d else '?', bl))
         else:
             # the header's name equals the entry's name (case-blind) of the primary link
@@ -863,7 +863,7 @@ def main():
 
 def vbn2lbn(ext, vbn):
     # ext: [(lbn, count), ...] in VBN order; the starting VBNs are kept beside the list (a list grows only by +=)
-    # the cache holds the list itself, so its id cannot be reused by another list while the entry lives (review 27 N7);
+    # the cache holds the list itself, so its id cannot be reused by another list while the entry lives;
     # a list that was added to is rebuilt (length or last element changed)
     cache = _VBN_STARTS.get(id(ext))
     if cache is None or cache[0] is not ext or cache[1] != len(ext) or (ext and cache[3] != ext[-1]):

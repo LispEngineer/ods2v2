@@ -138,7 +138,7 @@ check "deleting the dangling alias says that it was dangling" "yes" \
 check "deleting the dangling alias takes only its entry" "alias test" "$($ODS2 "$TMP/dg.img" 'TYPE [000000]NEW.TXT' 2>&1)"
 check "... and leaves a checker-clean volume" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$TMP/dg.img" 2>&1 | tail -1)"
 
-# ---- the storage control block (R1, physical VAX96: %ANALDISK-W-CHKSCB). VMS writes the geometry of the device,
+# ---- the storage control block (R1, a real VAX: %ANALDISK-W-CHKSCB). VMS writes the geometry of the device,
 # cylinders = ceil(blocks / (sectors * tracks)), BLKSIZE 1; VAX V7.3 ANALYZE takes an SCB as invalid when
 # |VOLSIZE - sectors*tracks*cylinders/BLKSIZE| > sectors*tracks and divides by BLKSIZE (0: INTDIV).
 cat > "$TMP/scb.py" <<'PY'
@@ -229,7 +229,7 @@ check "... it can still be read" 1 "$($ODS2 "$TMP/s2.img" 'DIR [000000]' 2>/dev/
 $INIT "$TMP/gs.img" 1G --structure=2 --label=GEOSET >/dev/null 2>&1
 out=$($ODS2 "$TMP/gs.img" "SET VOLUME/GEOMETRY=57,15" 2>&1); rc=$?
 check "SET VOLUME/GEOMETRY=57,15: done" "ok 0" "$(echo "$out" | grep -q 'I-GEOMETRY.*57 sectors x 15 tracks' && echo ok) $rc"
-check "... the SCB has 57 x 15 x 2453, BLKSIZE 1, as VMS made on the RA82 (scb1 SCB_C)" "513 2097152 1 57 15 2453" "$(python3 -I "$TMP/scb.py" $ODS2 "$TMP/gs.img" show)"
+check "... the SCB has 57 x 15 x 2453, BLKSIZE 1, as VMS made on the RA82" "513 2097152 1 57 15 2453" "$(python3 -I "$TMP/scb.py" $ODS2 "$TMP/gs.img" show)"
 check "... ods5check is clean and the label is untouched" "0 error(s), 0 warning(s) GEOSET" \
     "$(python3 -I tests/ods5check.py "$TMP/gs.img" 2>&1 | tail -1) $($ODS2 "$TMP/gs.img" 'SHOW VOLUME' 2>&1 | grep -o 'GEOSET' | head -1)"
 $ODS2 "$TMP/gs.img" "SET VOLUME/GEOMETRY=0,15" >/dev/null 2>&1; check "SET VOLUME/GEOMETRY=0,15 is refused (exit 1)" 1 $?
@@ -246,8 +246,8 @@ $ODS2 "$TMP/tg.img" "SET VOLUME/GEOMETRY=nonesuch" >/dev/null 2>&1; check "an un
 $INIT "$TMP/tg2.img" 3000000 --target=ld >/dev/null 2>"$TMP/tg2.err"
 check "an unmeasured size says it is a prediction" 1 "$(grep -c prediction "$TMP/tg2.err")"
 
-# --target=ld: the geometry LDDRIVER V8.3 reports for a container of each size (SHOW DEVICE/FULL on VAX V7.3, CORPUS 16 and 30;
-# 16384 and 131072 are the sizes B325's ANALYZE accepted). ANALYZE compares sectors and tracks one by one: 20,001 blocks drew
+# --target=ld: the geometry LDDRIVER V8.3 reports for a container of each size (SHOW DEVICE/FULL on VAX V7.3;
+# 16384 and 131072 are the sizes ANALYZE accepted). ANALYZE compares sectors and tracks one by one: 20,001 blocks drew
 # CHKSCB with 12 x 11 and 262,144 with 23 x 22 (VMS: 11 x 12 and 22 x 23). One image per size (2048 is below the 8192 blocks
 # ods2_init makes; it is in the table all the same).
 ld_fail=""
@@ -265,7 +265,7 @@ EOF
     if [ -s "$TMP/ldg.err" ]; then ld_fail="$ld_fail $nb(warned: $(head -c 80 "$TMP/ldg.err"))"; fi
     rm -f "$TMP/ldg.img"
 done
-check "--target=ld at the 30 sizes VMS reported or accepted (B325: 20,001 = 11 x 12, 262,144 = 22 x 23): the SCB holds exactly that, no warning" "" "$ld_fail"
+check "--target=ld at the 30 sizes VMS reported or accepted (20,001 = 11 x 12, 262,144 = 22 x 23): the SCB holds exactly that, no warning" "" "$ld_fail"
 # a size that is not in the table: the product from the rule, the order a guess, said to be one (k*(k+1) products only)
 $INIT "$TMP/ldu.img" 25000 --target=ld >/dev/null 2>"$TMP/ldu.err"
 check "an unmeasured ld size with an ambiguous order (25,000 blocks: product 156 = 12 x 13): says the order follows no rule, CHKSCB, and --geometry" "1 1 1" \

@@ -3,7 +3,7 @@
  *
  * ods2_newver_selftest - the directory block primitives behind COPY to a new version (PLAN_WRITE_OPS item 1), on blocks in memory:
  * a name's versions are kept in records newest first (VMS packs them into one record and puts a new highest version in front of the
- * first pair, CORPUS 49 C1); a pair goes in front, in the middle or at the end; a record grows to 510 bytes and no further; a block
+ * first pair); a pair goes in front, in the middle or at the end; a record grows to 510 bytes and no further; a block
  * with no room is left unchanged and says so; a new record goes before or after the name's records at a boundary.
  */
 #include <assert.h>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""repair_image.py SRC.img OUTDIR NAME - a repair image for VMS: a copy of SRC (an image written by an older ods2v2, e.g. B321's) after
+"""repair_image.py SRC.img OUTDIR NAME - a repair image for VMS: a copy of SRC (an image written by an older ods2v2, e.g. an earlier image) after
 `SET FILE/ATTRIBUTES=(MRS:0) [000000...]*.*` with the current ods2.  Records, from the independent reader, what changed (the record
 attributes MRS / LRL per file, before and after), proves that no file's size or bytes changed, and writes NAME.img (mode 444),
 NAME.MANIFEST_LINUX.TXT / NAME.MANIFEST_VMS.TXT (md5 size spec; a name below a directory that starts with '-' on an ODS-2 volume is

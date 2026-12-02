@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""wo_vms_compare.py - TYPE with wildcards, PURGE and SET FILE/PROTECTION, /OWNER_UIC against what VMS itself did (step 0 of PLAN_WRITE_OPS: CORPUS 49 on
-VAX V7.3, 49.8 on V8.4; items 2 to 4).
+"""wo_vms_compare.py - TYPE with wildcards, PURGE and SET FILE/PROTECTION, /OWNER_UIC against what VMS itself did (step 0 of PLAN_WRITE_OPS: on
+VAX V7.3 and V8.4; items 2 to 4).
 
 usage: wo_vms_compare.py KIND LEVEL LOG CONTAINER     (KIND type | purge | setf; run from the project root; needs ./ods2 and ./ods2_init)
 
-LOG is ods5-vms3's log of the VMS run (corpus/manifests/write-ops-step0-*/WO_<TEST>_<level>.LOG in ods5-cli), CONTAINER the volume that run left
-(~/tmp/ods5-vms3/wo/img/phvs2-*.img, wo/a5/img/asim5-*.img).
+LOG is the log of the VMS run (corpus/manifests/write-ops-step0-*/WO_<TEST>_<level>.LOG in ods5-cli), CONTAINER the volume that run left
+(~/tmp/vms-evidence/wo/vax73/img/vax73-*.img, wo/alpha84/img/alpha84-*.img).
 
   type : every TYPE command of the log (no /OUTPUT, /PAGE or directory wildcard) is run on the container; the text must equal what VMS printed (the device
          VMS prints in front of a name is not printed here). A missing file named without a wildcard keeps ods2's own message and is skipped.

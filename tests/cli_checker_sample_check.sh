@@ -49,7 +49,7 @@ f.seek((ib + sz + 2) * 512 + 510); f.write(b'\x01\x02')      # header 3's checks
 PY
 check "a damaged reserved header is found by the sampled run too: exit status 1" "1" "$($CHK --sample=7 "$img" >/dev/null 2>&1; echo $?)"
 # the VBN lookup's cache is keyed by the list: lists that come and go, with equal length and equal last extent, must not share
-# a table (review 27 N7: CPython reuses ids)
+# a table (CPython reuses ids)
 check "vbn2lbn: lists of equal length and last extent that come and go each map right" "ok" "$(python3 -I - <<'PY'
 import sys
 sys.path.insert(0, 'tests')

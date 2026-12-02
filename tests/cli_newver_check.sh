@@ -2,7 +2,7 @@
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
 # cli_newver_check.sh - COPY makes a new version of an existing name, ODS-2 and ODS-5 (PLAN_WRITE_OPS item 1). The expectations are
-# what VMS itself did in step 0 (CORPUS 49 on VAX V7.3, 49.8 on V8.4), not memory:
+# what VMS itself did in step 0 (on VAX V7.3 and V8.4), not memory:
 #   * `COPY x [D]A.TXT` with ;1 to ;3 there makes ;4 (highest + 1); ;0 and no version are the same; an explicit free version makes
 #     that version (a gap is fine); an explicit version that exists is %RMS-E-FEX and nothing changes;
 #   * the version limit (stored in the directory entry, SET FILE/VERSION_LIMIT) deletes the oldest version as part of the create:
@@ -117,7 +117,7 @@ for level in 2 5; do
     check "ODS-$level: at the limit, an explicit version below all the kept ones is refused (it would be deleted at once)" "1 $fb 7 6 5" \
         "$(echo "$o" | grep -c 'ODS2-E-COPYERR') $(free_blocks "$img") $(vers "$img" '[L]B.TXT;*')"
 
-    # --- the limit with versions of DIFFERENT contents: the survivors keep their own bytes; the order of delete and create (review 40 F1) -----------------------------
+    # --- the limit with versions of DIFFERENT contents: the survivors keep their own bytes; the order of delete and create -----------------------------
     $ODS2 "$img" "CREATE/DIRECTORY [Q]" >/dev/null 2>&1
     for n in 1 2 3; do echo "content of creation $n" > "$TMP/q$n.txt"; $ODS2 "$img" "COPY $TMP/q$n.txt [Q]K.TXT" >/dev/null 2>&1; done
     $ODS2 "$img" "SET FILE/VERSION_LIMIT=3 [Q]K.TXT" >/dev/null 2>&1
@@ -125,7 +125,7 @@ for level in 2 5; do
     check "ODS-$level: limit 3, versions with different contents: ;5 ;4 ;3 are left, each with its own bytes" "5 4 3 | creation 5 creation 4 creation 3" \
         "$(vers "$img" '[Q]K.TXT;*') | $(for v in 5 4 3; do $ODS2 "$img" "TYPE [Q]K.TXT;$v" 2>&1 | grep -v '^%' | sed 's/content of //'; done | tr '\n' ' ' | sed 's/ $//')"
     # the new file takes its blocks and its file header before the oldest version is removed (VMS's order: the freed header slot goes to the NEXT
-    # create, CORPUS 49.1 C4): the create that removes ;3 does not get ;3's file number
+    # create): the create that removes ;3 does not get ;3's file number
     fid3=$(fid_of "$img" '[Q]K.TXT;3')
     echo "content of creation 6" > "$TMP/q6.txt"; $ODS2 "$img" "COPY $TMP/q6.txt [Q]K.TXT" >/dev/null 2>&1
     fid6=$(fid_of "$img" '[Q]K.TXT;6')
@@ -135,24 +135,24 @@ for level in 2 5; do
     check "ODS-$level: limit 3 still: ;7 ;6 ;5" "7 6 5" "$(vers "$img" '[Q]K.TXT;*')"
     check "ODS-$level: ods5check is clean after the limit" "0 error(s), 0 warning(s)" "$(clean "$img")"
 
-    # --- more versions than the limit (CORPUS 49.9, VAX V7.3 and V8.4): SET FILE/VERSION_LIMIT deletes nothing; each COPY makes a new version and
+    # --- more versions than the limit (VAX V7.3 and V8.4): SET FILE/VERSION_LIMIT deletes nothing; each COPY makes a new version and
     # deletes exactly ONE, the lowest, so the count stays and the excess is never trimmed ---------------------------------------------------------------
     $ODS2 "$img" "CREATE/DIRECTORY [R]" >/dev/null 2>&1
     for n in 1 2 3 4 5; do $ODS2 "$img" "COPY $TMP/src.txt [R]M.TXT" >/dev/null 2>&1; done
     fb=$(free_blocks "$img")
     $ODS2 "$img" "SET FILE/VERSION_LIMIT=2 [R]M.TXT" >/dev/null 2>&1
-    check "ODS-$level 49.9: five versions, SET FILE/VERSION_LIMIT=2 deletes nothing" "5 4 3 2 1 $fb" "$(vers "$img" '[R]M.TXT;*') $(free_blocks "$img")"
+    check "ODS-$level five versions, SET FILE/VERSION_LIMIT=2 deletes nothing" "5 4 3 2 1 $fb" "$(vers "$img" '[R]M.TXT;*') $(free_blocks "$img")"
     o=$($ODS2 "$img" "COPY $TMP/src.txt [R]M.TXT" 2>&1)
-    check "ODS-$level 49.9: the first COPY makes ;6 and deletes one version, the lowest (;1): five versions ;2 to ;6" "1 6 5 4 3 2"         "$(echo "$o" | grep -c 'COPIED.*M.TXT;6') $(vers "$img" '[R]M.TXT;*')"
+    check "ODS-$level the first COPY makes ;6 and deletes one version, the lowest (;1): five versions ;2 to ;6" "1 6 5 4 3 2"         "$(echo "$o" | grep -c 'COPIED.*M.TXT;6') $(vers "$img" '[R]M.TXT;*')"
     $ODS2 "$img" "COPY $TMP/src.txt [R]M.TXT" >/dev/null 2>&1
-    check "ODS-$level 49.9: the second COPY makes ;7 and deletes ;2: five versions ;3 to ;7" "7 6 5 4 3" "$(vers "$img" '[R]M.TXT;*')"
-    check "ODS-$level 49.9: free blocks are the same after each (one version in, one out)" "$fb" "$(free_blocks "$img")"
-    check "ODS-$level 49.9: ods5check is clean" "0 error(s), 0 warning(s)" "$(clean "$img")"
+    check "ODS-$level the second COPY makes ;7 and deletes ;2: five versions ;3 to ;7" "7 6 5 4 3" "$(vers "$img" '[R]M.TXT;*')"
+    check "ODS-$level free blocks are the same after each (one version in, one out)" "$fb" "$(free_blocks "$img")"
+    check "ODS-$level ods5check is clean" "0 error(s), 0 warning(s)" "$(clean "$img")"
     $ODS2 "$img" "SET FILE/VERSION_LIMIT=0 [R]M.TXT" >/dev/null 2>&1
     $ODS2 "$img" "COPY $TMP/src.txt [R]M.TXT" >/dev/null 2>&1
     check "ODS-$level ... with no limit the COPY deletes nothing (;8)" "8 7 6 5 4 3" "$(vers "$img" '[R]M.TXT;*')"
 
-    # --- 49.9: the owner and protection of a new version are the highest version's (the header of ;1 is given an owner and a protection that
+    # --- the owner and protection of a new version are the highest version's (the header of ;1 is given an owner and a protection that
     # no default of ods2v2 has, set with SET FILE/PROTECTION and /OWNER_UIC) -----------------------------------------------------------------------------------
     $ODS2 "$img" "CREATE/DIRECTORY [P]" >/dev/null 2>&1
     $ODS2 "$img" "COPY $TMP/src.txt [P]A.TXT" >/dev/null 2>&1
@@ -163,16 +163,16 @@ for level in 2 5; do
     $ODS2 "$img" "COPY $TMP/src.txt [P]B.TXT" >/dev/null 2>&1
     pa=$($ODS2 "$img" 'DIR/FULL [P]A.TXT;*' 2>&1 | awk '/Owner:/ {o=$2} /Protection:/ {p=$2 $3 $4 $5; print o "|" p}' | tr '\n' ' ')
     pb=$($ODS2 "$img" 'DIR/FULL [P]B.TXT;1' 2>&1 | awk '/Owner:/ {o=$2} /Protection:/ {p=$2 $3 $4 $5; print o "|" p}')
-    check "ODS-$level 49.9: ;2 and ;5 of a name take ;1's owner and protection (a new NAME gets the defaults)" "[1,1]|(S:RWED,O:RWED,G:RWED,W:RWED) [1,1]|(S:RWED,O:RWED,G:RWED,W:RWED) [1,1]|(S:RWED,O:RWED,G:RWED,W:RWED)  [1,4]|(S:RWED,O:RWED,G:RE,W:)" \
+    check "ODS-$level ;2 and ;5 of a name take ;1's owner and protection (a new NAME gets the defaults)" "[1,1]|(S:RWED,O:RWED,G:RWED,W:RWED) [1,1]|(S:RWED,O:RWED,G:RWED,W:RWED) [1,1]|(S:RWED,O:RWED,G:RWED,W:RWED)  [1,4]|(S:RWED,O:RWED,G:RE,W:)" \
         "$(echo "$pa" | sed 's/ *$//')  $pb"
     $ODS2 "$img" "SET FILE/PROTECTION=(S,O,G,W) [P]A.TXT;5" >/dev/null 2>&1                  # the highest version: no access for anybody
     $ODS2 "$img" "SET FILE/OWNER_UIC=[1,7] [P]A.TXT;5" >/dev/null 2>&1
     $ODS2 "$img" "COPY $TMP/src.txt [P]A.TXT" >/dev/null 2>&1
     pa6=$($ODS2 "$img" 'DIR/FULL [P]A.TXT;6' 2>&1 | awk '/Owner:/ {o=$2} /Protection:/ {p=$2 $3 $4 $5; print o "|" p}')
-    check "ODS-$level 49.9: a COPY onto a highest version that nothing can write is NOT refused (privileged), and takes its owner and protection" "[1,7]|(S:,O:,G:,W:)" "$pa6"
-    check "ODS-$level 49.9: ods5check is clean after the owner and protection tests" "0 error(s), 0 warning(s)" "$(clean "$img")"
+    check "ODS-$level a COPY onto a highest version that nothing can write is NOT refused (privileged), and takes its owner and protection" "[1,7]|(S:,O:,G:,W:)" "$pa6"
+    check "ODS-$level ods5check is clean after the owner and protection tests" "0 error(s), 0 warning(s)" "$(clean "$img")"
 
-    # --- review 42: when the list of blocks freed in a change cannot grow, the change is refused (fail closed), nothing written (the test build's
+    # --- when the list of blocks freed in a change cannot grow, the change is refused (fail closed), nothing written (the test build's
     # ODS2_FAULT_NOTE_FAIL makes the list refuse to grow) ---------------------------------------------------------------------------------------------
     if [ -x ./ods2_fault ]; then
         $ODS2 "$img" "CREATE/DIRECTORY [S]" >/dev/null 2>&1

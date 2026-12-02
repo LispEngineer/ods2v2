@@ -14,9 +14,9 @@ import stress   # noqa: E402
 # name: (profile, config ('starter' = the starter volume given on the command line), seed, ops, stop, label, description)
 SPECS = {
     'up2-starter': ('up2', 'starter', 5101, 100, None, 'UP2START'),
-    'up2-asim6':   ('up2', 'vms:asim6-ods2t6-20261108', 5102, 100, None, 'UP2A6'),
-    'up2-phvs2':   ('up2', 'vms:phvs2-ods2v-20261108', 5103, 100, None, 'UP2PH'),
-    'up2-full':    ('fill', 'vms:phvs2-ods2v-20261108', 5104, 1, 'full', 'UP2FULL'),
+    'up2-alpha732':   ('up2', 'vms:alpha732-ods2', 5102, 100, None, 'UP2A6'),
+    'up2-vax73':   ('up2', 'vms:vax73-ods2', 5103, 100, None, 'UP2PH'),
+    'up2-full':    ('fill', 'vms:vax73-ods2', 5104, 1, 'full', 'UP2FULL'),
 }
 
 

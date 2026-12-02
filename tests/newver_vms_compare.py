@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""newver_vms_compare.py - COPY to a new version against what VMS itself wrote (PLAN_WRITE_OPS item 1; CORPUS 49 and 49.8).
+"""newver_vms_compare.py - COPY to a new version against what VMS itself wrote (PLAN_WRITE_OPS item 1).
 
 usage: newver_vms_compare.py LEVEL VMS_IMAGE   (run from the project root; needs ./ods2 and ./ods2_init)
 
-The VMS containers (ods5-vms3, step 0: ~/tmp/ods5-vms3/wo/a5/img/asim5-copy-{2,5}.img, wo/img/phvs2-copy-2.img) hold the directories
+The VMS containers (step 0: ~/tmp/vms-evidence/wo/alpha84/img/alpha84-copy-{2,5}.img, wo/vax73/img/vax73-copy-2.img) hold the directories
 [C] (A.TXT;1 to ;4, then ;7 ;8 ;9), [L] (the version limit 3, six creations of B.TXT), [M] (C.TXT with the limit 3, D.TXT with none),
 [N] (Z.TXT;32766, ;32767, ;1) and, on level 5, [K] (Abc.txt, ABC.TXT, abc.TXT). The same commands are run by ods2v2 on a fresh
 volume and the DIRECTORY FILES are compared record by record: the name as stored, the versions of every record (a name's versions in
@@ -15,7 +15,7 @@ The block each record is in is compared. The file ids of [L] are compared relati
 held), which pins VMS's order of create and delete at the version limit. Allowed to differ, by design: file ids elsewhere (the numbers; [M]'s D.TXT;4
 takes slot 25, sequence 2 on VMS, the slot the previous create freed, where ods2v2 takes the lowest free header number), dates, sizes, the files'
 record attributes and contents, the volume's other directories, and the bytes after a directory's end-of-records marker. [V] (90
-versions of one name between two neighbours, CORPUS 49 C7: VMS keeps 58 in the older record and starts a new record in front of it
+versions of one name between two neighbours: VMS keeps 58 in the older record and starts a new record in front of it
 for the next, 32 in the newest) is compared like the others.
 """
 import os
@@ -187,7 +187,7 @@ def main():
         check(ia == ib, 'level %d %s%s: the ident name of every version (name;version) equals VMS\'s' % (level, spec_dir, name), 'VMS:  %s\nours: %s' % (ia, ib))
     # the file ids of [L] (the limit 3, B.TXT;1 to ;6): VMS gives ;4, the create that removed ;1, a NEW header, and the freed slots go to the next creates
     # (;5 is (21,2), ;6 is (22,2): the numbers of ;1 and ;2 with the sequence + 1). The numbers differ by what else the volume held, so they are compared
-    # relative to ;4's header: the same difference and the same sequence for every version (review 40 F4: this pins the order of create and delete)
+    # relative to ;4's header: the same difference and the same sequence for every version (this pins the order of create and delete)
     for tag, fa, fb in fid_pairs:
         if tag != '[L]':
             continue

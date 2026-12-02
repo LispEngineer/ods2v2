@@ -31,8 +31,8 @@ ODS2 = os.environ.get('ODS2', os.path.join(ROOT, 'ods2'))
 ODS2_READ = os.environ.get('ODS2_READ')     # binary for read-only commands (EXPORT, SHOW VOLUME, TYPE) when ODS2 is upstream's, which has no EXPORT
 ODS2_INIT = os.environ.get('ODS2_INIT', os.path.join(ROOT, 'ods2_init'))
 CHECKER = os.path.join(ROOT, 'tests', 'ods5check.py')
-CORPUS = os.path.expanduser('~/tmp/ods5-cli')
-WORK = os.environ.get('STRESS_WORK', os.path.expanduser('~/tmp/ods5-stress/work'))
+EVIDENCE = os.path.expanduser('~/tmp/vms-evidence')
+WORK = os.environ.get('STRESS_WORK', os.path.expanduser('~/tmp/stress/work'))
 
 ENV = dict(os.environ)
 ENV['ASAN_OPTIONS'] = 'detect_leaks=1:abort_on_error=0:exitcode=77'
@@ -40,14 +40,14 @@ ENV['UBSAN_OPTIONS'] = 'print_stacktrace=1:halt_on_error=1:exitcode=78'
 ENV.pop('TZ', None)
 ENV['ODS2_TZ'] = os.environ.get('ODS2_TZ', 'America/New_York')   # the guests' zone (EST): file dates are local time on VMS; my harness once forced TZ=UTC, which made every image's dates 5 hours ahead (FUTCREDAT on VMS)
 
-VMS_BASELINES = ['asim12-ods5t-20261108', 'asim12-ods2t-20261108', 'asim6-ods5t6-20261108', 'asim6-ods2t6-20261108',
-                 'phvs2-ods2v-20261108']
+VMS_BASELINES = ['alpha84-ods5', 'alpha84-ods2', 'alpha732-ods5', 'alpha732-ods2',
+                 'vax73-ods2']
 # (the w1*/w1c*/m*-after-* images were written into by the OLD ods2v2, which put version limit 1 on its ODS-2 entries: ods5check
 #  rightly warns of those, so they are no longer baselines; the pure VMS-made images above have 0 warnings)
 
 
 # What VMS writes in DIR$W_VERLIMIT of every file and directory it creates: 32767 (no limit). Measured on the pure VMS-made images
-# (asim12/asim6 ODS2T/ODS5T, asim8, phvs2: 4,300 entries, all 32767; the 9 reserved files 1), tests/stress/verlimit_corpus.py
+# (alpha84/alpha732 ODS2T/ODS5T, alpha-ods5, vax73: 4,300 entries, all 32767; the 9 reserved files 1), tests/stress/verlimit_corpus.py
 VMS_VERLIMIT = 32767
 
 
@@ -577,7 +577,7 @@ class Harness:
             self.note('starter volume copy of %s' % cfg[8:])
         elif cfg.startswith('vms:'):
             name = cfg[4:]
-            src = os.path.join(CORPUS, name + '.img')
+            src = os.path.join(EVIDENCE, name + '.img')
             subprocess.check_call(['cp', '--reflink=auto', src, self.img])
             os.chmod(self.img, 0o644)
             self.ods5 = ods5read.C.Vol(self.img).level == 5
@@ -620,7 +620,7 @@ class Harness:
         self.baseline_keys = set(self.model.ents)
         self.baseline_dirs = set(self.model.dirs.values())
         self.names = NameGen(r, self.ods5)
-        self.names.no_dash = (self.profile == 'up2' or not self.ods5)     # Bug A (B321): an ODS-2 directory name cannot start with '-' (refused since 110b503)
+        self.names.no_dash = (self.profile == 'up2' or not self.ods5)     # Bug A: an ODS-2 directory name cannot start with '-' (refused since 110b503)
         self.note('volume: ODS-%d cluster %d blocks %d hardlinks %s files %d dirs %d'
                   % (5 if self.ods5 else 2, vol.cluster, vol.size_blocks, self.hardlinks, len(vol.files), len(vol.dirs)))
         self.verify('baseline')
@@ -1363,7 +1363,7 @@ class Harness:
         sfx = self.names.dir_name()
         for what in range(3):
             if what == 0:
-                # KNOWN (review 6 #6, fixed since): CREATE/DIRECTORY with no room leaks a file number.
+                # KNOWN (#6, fixed since): CREATE/DIRECTORY with no room leaks a file number.
                 # Run it on a throwaway copy, report what the checker says, keep the main volume clean.
                 cp = self.img + '.fullmkdir'
                 shutil.copyfile(self.img, cp)
@@ -1666,7 +1666,7 @@ class Harness:
         self.verify('deep removed', export=True)
 
     def scenario_reserved(self):
-        """review 6 #1: DELETE / LINK of the reserved files. Run on throwaway copies. Expected today: DELETE is not
+        """#1: DELETE / LINK of the reserved files. Run on throwaway copies. Expected today: DELETE is not
         refused (KNOWN when this was written; fixed since); once fixed, every one of these must be refused and leave the
         volume exactly as it was (image md5 before = after)."""
         names = ['INDEXF.SYS', 'BITMAP.SYS', 'BADBLK.SYS', 'CORIMG.SYS', 'VOLSET.SYS', 'CONTIN.SYS', 'BACKUP.SYS',

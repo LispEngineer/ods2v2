@@ -47,7 +47,7 @@ check "f*.txt deletes Foo.txt, foo2.TXT and FOO3.Txt (case-blind)" 3 \
     "$(echo "$out" | grep -c '^%ODS2-I-DELETED')"
 check "...and nothing else" "Bar.dat;1 keep.me;1 my^_file.txt;1 my^_other.dat;1" "$(names "$D" '[000000]*.*;*')"
 
-# no type given is the null type, as for one file (review 26 F1): MY^_* is MY^_*. and matches nothing here
+# no type given is the null type, as for one file: MY^_* is MY^_*. and matches nothing here
 "$ODS2" "$D" "DELETE [000000]MY^_*;*" >/dev/null 2>&1
 check "MY^_*;* (no type: the null type) deletes nothing and fails" 1 $?
 out=$("$ODS2" "$D" "DELETE [000000]MY^_*.*" 2>&1)
@@ -55,7 +55,7 @@ check "MY^_*.* (an escaped space) deletes both my^_ names" 2 "$(echo "$out" | gr
 out=$("$ODS2" "$D" "DELETE [000000]KEEP.M?" 2>&1)
 check "KEEP.M? ('?' is one character) deletes keep.me" 1 "$(echo "$out" | grep -c '^%ODS2-I-DELETED')"
 
-# name and type are matched apart (review 26 F2): FOO.* must not take FOO^.TAR.GZ (name FOO.TAR, type GZ)
+# name and type are matched apart: FOO.* must not take FOO^.TAR.GZ (name FOO.TAR, type GZ)
 for n in "FOO^.TAR.GZ" FOO.TXT "X^.TAR.GZ" NOTYPE.; do
     "$ODS2" "$D" "COPY $TMP/a.txt [000000]$n" >/dev/null 2>&1
 done
@@ -133,7 +133,7 @@ check "...exit status 1" 1 $st
 chmod 644 "$D"
 check "...all three still there" 3 "$(names "$D" '[000000]R*.TXT;*' | wc -w)"
 
-# --- the upstream fixture (64 versions of SAVAGE.LIS share one file): *.*;* deletes the file too (review 26 (4))
+# --- the upstream fixture (64 versions of SAVAGE.LIS share one file): *.*;* deletes the file too
 FIXTURE=samples/versions_cli_disk.img
 [ -f "$FIXTURE" ] || ./build/ods2_versions_selftest >/dev/null 2>&1
 if [ -f "$FIXTURE" ]; then

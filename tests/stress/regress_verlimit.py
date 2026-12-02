@@ -18,14 +18,14 @@ ODS2 = os.environ.get('ODS2') or os.path.join(ROOT, 'ods2')
 ODS2_FAULT = os.environ.get('FAULT_ODS2') or os.path.join(ROOT, 'ods2_fault')
 ODS2_INIT = os.environ.get('ODS2_INIT') or os.path.join(ROOT, 'ods2_init')
 UP2 = os.environ.get('UP2') == '1'
-CORPUS = os.path.expanduser('~/tmp/ods5-cli/')
+EVIDENCE = os.path.expanduser('~/tmp/vms-evidence/')
 RESERVED = {'INDEXF.SYS', 'BITMAP.SYS', 'BADBLK.SYS', 'CORIMG.SYS', 'VOLSET.SYS', 'CONTIN.SYS', 'BACKUP.SYS', 'BADLOG.SYS', 'SECURITY.SYS'}
 rc = 0
 
 print('part 1: VMS-made images')
-for name in ('asim12-ods5t-20261108', 'asim12-ods2t-20261108', 'asim6-ods5t6-20261108', 'asim6-ods2t6-20261108', 'asim8-dka100-ods5',
-             'phvs2-ods2v-20261108'):
-    f = CORPUS + name + '.img'
+for name in ('alpha84-ods5', 'alpha84-ods2', 'alpha732-ods5', 'alpha732-ods2', 'alpha-dka100-ods5',
+             'vax73-ods2'):
+    f = EVIDENCE + name + '.img'
     if not os.path.exists(f):
         print('  %s: not present, skipped' % name)
         continue

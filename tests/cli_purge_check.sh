@@ -1,15 +1,15 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_purge_check.sh - PURGE (PLAN_WRITE_OPS item 2), ODS-2 and ODS-5. The expectations are what VMS itself did (CORPUS 49.2 on VAX V7.3, 49.8 on V8.4,
-# 49.7 for the process that is not the volume owner), not memory:
+# cli_purge_check.sh - PURGE (PLAN_WRITE_OPS item 2), ODS-2 and ODS-5. The expectations are what VMS itself did (on VAX V7.3 and V8.4, and
+# for the process that is not the volume owner), not memory:
 #   * PURGE [dir]NAME.TYP keeps the highest version (default /KEEP=1) and deletes the others, highest of the deleted first; /LOG prints
 #     "%PURGE-I-FILPURG, <spec> deleted (n blocks)" for each and, when more than one went, "%PURGE-I-TOTAL, n files deleted (b blocks)";
 #   * /KEEP=n keeps the n highest; /KEEP=0 is %PURGE-F-BADVALUE and nothing changes; nothing to purge, or a missing name: %PURGE-I-NOFILPURG (after
 #     %PURGE-W-SEARCHFAIL with -RMS-E-FNF for a missing name); wildcards in the name; no spec purges the default directory;
 #   * on a read-only volume each version to delete is %PURGE-W-FILNOTPUR with -RMS-E-MKD and -SYSTEM-F-WRITLCK, and nothing changes;
 #   * a version whose protection forbids deleting is purged too: ods2v2 is a privileged process (VMS refuses it to an unprivileged process that is not the
-#     volume owner: -SYSTEM-F-NOPRIV, CORPUS 49.7);
+#     volume owner: -SYSTEM-F-NOPRIV);
 #   * an alias or a hard link is reported as DELETE reports it. The device VMS prints in front of the specification is not printed ("[P]X.TXT;5").
 # After every step the independent checker (ods5check.py) is clean. Called by `make test`; run from the project root.
 
@@ -147,7 +147,7 @@ for level in 2 5; do
     check "ODS-$level P7: PURGE of W.TXT, whose ;1 is also listed as WALIAS.TXT, leaves ;3 and the alias entry" "W.TXT;3 WALIAS.TXT;1" "$(vers "$img" '[P]*.*;*')"
     check "ODS-$level P7: ods5check says only that the alias is dangling" "0 error(s), 1 warning(s)" "$(clean "$img")"
 
-    # --- P8: a name whose versions are stored out of order (review 48 F3, then H1 / CORPUS 66.4): VMS keeps the FIRST STORED entry (PURGE X.TXT leaves ;1 of ;1 ;2 ;3), the highest
+    # --- P8: a name whose versions are stored out of order (then H1 /): VMS keeps the FIRST STORED entry (PURGE X.TXT leaves ;1 of ;1 ;2 ;3), the highest
     # number is not what it follows; ods2v2 used to keep the highest number, and both can lose the file the user wanted on a damaged directory. PURGE now REFUSES the name (BAD_VERSORDER)
     # and every entry stays as stored (a deliberate divergence from VMS, in the README) -------------------------------------------------------------------------------
     $ODS2 "$img" "DELETE [P]*.*;*" >/dev/null 2>&1; mk "$img" P X.TXT 3
@@ -156,7 +156,7 @@ for level in 2 5; do
     o=$($ODS2 "$img" "PURGE/LOG [P]X.TXT" 2>&1)
     check "ODS-$level P8: versions stored as ;1 ;2 ;3: PURGE refuses the name (BAD_VERSORDER, nothing deleted)" "1|X.TXT;1 X.TXT;2 X.TXT;3" "$(echo "$o" | grep -c 'BAD_VERSORDER')|$(vers "$img" '[P]X.TXT;*')"
 
-    # --- P11: version numbers that are not usable (review 49 S1): the name is refused with FILNOTPUR and the reason, nothing of it is deleted, the other names go on ----------
+    # --- P11: version numbers that are not usable: the name is refused with FILNOTPUR and the reason, nothing of it is deleted, the other names go on ----------
     for case in "0:2:0:a version number is 0" "1:1:3:two entries have the same version number" "2:1:40000:a version number is over 32767"; do
         tag=${case%%:*}; rest=${case#*:}; idx=${rest%%:*}; rest=${rest#*:}; val=${rest%%:*}; why=${rest#*:}
         d=R$tag
@@ -169,7 +169,7 @@ for level in 2 5; do
             "$(echo "$o" | tr '\n' '|')$(vers "$img" "[$d]X.TXT;*")|$(vers "$img" "[$d]Y.TXT;*")"
     done
 
-    # --- P13: a name held in two records with another name between them (review 50 F1): every group of the name is refused, once, and no file is lost; other names go on ---
+    # --- P13: a name held in two records with another name between them: every group of the name is refused, once, and no file is lost; other names go on ---
     d=R7
     $ODS2 "$img" "CREATE/DIRECTORY [$d]" >/dev/null 2>&1; mk "$img" $d A.TXT 2; mk "$img" $d B.TXT 1; mk "$img" $d C.TXT 3; mk "$img" $d D.TXT 3
     dn=$($ODS2 "$img" "DIR/FULL [000000]$d.DIR" 2>&1 | sed -n 's/.*File ID: *(\([0-9]*\),.*/\1/p' | head -1)
@@ -183,14 +183,14 @@ for level in 2 5; do
     o=$($ODS2 "$img" "PURGE/LOG [$d]A*.TXT" 2>&1)
     check "ODS-$level P13: a wildcard that matches only A.TXT (the two records are then neighbours, one group with the numbers twice): refused too" "%PURGE-W-FILNOTPUR, error deleting [$d]A.TXT: two entries have the same version number (the directory entry is damaged): the name is not purged|%PURGE-I-NOFILPURG, no files purged|" "$(echo "$o" | tr '\n' '|')"
 
-    # --- P12: /KEEP= values and qualifiers that do not fit are refused, never cut (review 49 N1) ---------------------------------------------------------------------
+    # --- P12: /KEEP= values and qualifiers that do not fit are refused, never cut ---------------------------------------------------------------------
     $ODS2 "$img" "CREATE/DIRECTORY [R9]" >/dev/null 2>&1; mk "$img" R9 X.TXT 4
     z57=$(awk 'BEGIN { for (i = 0; i < 57; i++) printf "0" }')
     o=$($ODS2 "$img" "PURGE/LOG/KEEP=${z57}25 [R9]X.TXT" 2>&1)
     check "ODS-$level P12: /KEEP= with 59 characters is refused (it used to be cut to 58 and read as 2), nothing purged" "1 4" "$(echo "$o" | grep -c 'IVQUAL') $(vers "$img" '[R9]X.TXT;*' | wc -w)"
 done
 
-# --- P10: two specs, or a comma list, are refused with a message and purge nothing (review 49, N7: the second used to be ignored in silence) ---------------------
+# --- P10: two specs, or a comma list, are refused with a message and purge nothing (N7: the second used to be ignored in silence) ---------------------
 img="$TMP/pg2s.img"
 $INIT "$img" 20000 --structure=5 --label=PG2S --cluster=1 >/dev/null 2>&1
 $ODS2 "$img" "CREATE/DIRECTORY [P]" >/dev/null 2>&1; mk "$img" P X.TXT 3; mk "$img" P Y.TXT 3
@@ -202,7 +202,7 @@ o=$($ODS2 "$img" "PURGE/LOG [P]X.TXT" 2>&1 | grep -c FILPURG)
 check "P10: one spec still purges (2 versions of X.TXT)" "2" "$o"
 
 # --- P9: a HARDLINKS volume (ODS-5): purging a version that has another link takes the entry and one off the link count; the file stays and nothing is freed, and
-# the line says what DELETE says (review 48 N3) ------------------------------------------------------------------------------------------------------------
+# the line says what DELETE says ------------------------------------------------------------------------------------------------------------
 img="$TMP/pghl.img"
 $INIT "$img" 20000 --structure=5 --hardlinks --label=PGHL --cluster=1 >/dev/null 2>&1
 $ODS2 "$img" "CREATE/DIRECTORY [P]" >/dev/null 2>&1; $ODS2 "$img" "CREATE/DIRECTORY [Q]" >/dev/null 2>&1

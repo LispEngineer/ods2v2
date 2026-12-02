@@ -38,7 +38,7 @@
 #define ACE_TYPE_AUDIT 5u      /* AUDIT=class */
 #define ACE_TYPE_ALARM 6u      /* ALARM=class */
 #define ACE_TYPE_CREATOR 13u   /* CREATOR */
-#define ACE_TYPE_APPLICATION 7u /* APPLICATION (ACE$C_INFO): the text is VMS's own, measured on AXP1SYS (batch A) */
+#define ACE_TYPE_APPLICATION 7u /* APPLICATION (ACE$C_INFO): the text is VMS's own, measured on a VMS-made Alpha system disk  */
 #define ACE_FLAG_DEFAULT 0x0100u
 #define ACE_FLAG_PROTECTED 0x0200u
 #define ACE_FLAG_NOPROPAGATE 0x0800u
@@ -46,7 +46,7 @@
 #define ACE_FLAG_FAILURE 0x0002u
 
 /* Appends to buf (capacity cap) at offset n and returns the new offset, never beyond cap - 1: the text is
- * cut when it does not fit (review 4: an ACE of 18 or more identifiers overran a fixed buffer). */
+ * cut when it does not fit (an ACE of 18 or more identifiers overran a fixed buffer). */
 static size_t appendf(char *buf, size_t cap, size_t n, const char *fmt, ...)
 {
     va_list ap;
@@ -79,7 +79,7 @@ void ods2_acl_format_id(uint32_t id, char *out, size_t cap)
         if (member == 0xFFFFu) snprintf(m, sizeof(m), "*"); else snprintf(m, sizeof(m), "%o", member);
         snprintf(out, cap, "[%s,%s]", g, m);
     } else if (id == 0xFFFFFFFFu) {
-        snprintf(out, cap, "*");                         /* measured on AXP1SYS: 147 ACEs (IDENTIFIER=*,ACCESS=NONE) */
+        snprintf(out, cap, "*");                         /* measured on a VMS-made Alpha system disk: 147 ACEs (IDENTIFIER=*,ACCESS=NONE) */
     } else {
         snprintf(out, cap, "%%X%08X", (unsigned) id);
     }

@@ -71,7 +71,7 @@ int main(void)
     size_t bytes_read = 0;
     ods2_result_t r;
 
-    /* The scratch file: mkstemp in $TMPDIR, else in the build directory, never a fixed path in /tmp (review 61 F2: a RAM disk on many hosts). */
+    /* The scratch file: mkstemp in $TMPDIR, else in the build directory, never a fixed path in /tmp (a RAM disk on many hosts). */
     {
         const char *dir = getenv("TMPDIR");
         int fd;

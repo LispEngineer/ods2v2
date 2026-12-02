@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""rename_dir_check.py - RENAME of a DIRECTORY file (PLAN_WRITE_OPS item 5, step 3; CORPUS 65.3, 66.3, 68.3 to 70; reviews 65 C4 and 71): within the parent, to another parent, moved and renamed at once,
+"""rename_dir_check.py - RENAME of a DIRECTORY file (PLAN_WRITE_OPS item 5, step 3 and 71): within the parent, to another parent, moved and renamed at once,
 the children untouched, the refusals (a move under itself by the typed path, the back links and the subtree below the source; the MFD; a name that is not name.DIR;1 or breaks the directory-name
 rules; an alias entry; the depth limit), the finish of a stopped move, the adoption of a dead back link, the warning at the 9th name on ODS-2. At ODS-2, ODS-5 and ODS-5 HARDLINKS.
 Called by tests/cli_rename_dir_check.sh; run from the project root (./ods2, ./ods2_init, ./ods2_fault built)."""
@@ -116,7 +116,7 @@ def _remap(spec, new_spec, cmd):
 
 
 def table_cases(work, kind, level, hl):
-    """the rows c1 and c2 of tests/rename_expect.py (CORPUS 65.3, checked against VMS's own dumps by ods5-cli's rename_expect_check.py): the same command, the same header changes"""
+    """the rows c1 and c2 of tests/rename_expect.py (checked against VMS's own dumps by ods5-cli's rename_expect_check.py): the same command, the same header changes"""
     key = {'ODS-2': '2', 'ODS-5': '5', 'ODS-5 HARDLINKS': '5h'}[kind]
     setup = {'c1': (['CREATE/DIRECTORY [X]', 'COPY {m} [X]M.TXT'], ('[X]M.TXT;1', '[X2]M.TXT;1')),
              'c2': (['CREATE/DIRECTORY [X2]', 'CREATE/DIRECTORY [X2.SUB]', 'COPY {m} [X2.SUB]S.TXT', 'CREATE/DIRECTORY [Y]'], ('[X2.SUB]S.TXT;1', '[Y.SUB]S.TXT;1'))}
@@ -163,7 +163,7 @@ def table_cases(work, kind, level, hl):
 
 def cases(work, kind, level, hl):
     base = mk(work, level, hl, 'base')
-    # --- success: within the parent, to another parent, moved and renamed, a subdirectory out, into the MFD (CORPUS 65.3 c1 c2 and the deep case)
+    # --- success: within the parent, to another parent, moved and renamed, a subdirectory out, into the MFD (c1 c2 and the deep case)
     im = moved(work, base, kind, level, hl, 'a1', 'RENAME [P]X.DIR [P]X2.DIR', '[P]X2.DIR;1', 'X2.DIR;1', '[P]')
     check('%s a1: [P] lists X2.DIR, not X.DIR; the subtree reads under [P.X2]' % kind, (True, False, (True, True)), ('X2.DIR;1' in R.listing(im, '[P]'), 'X.DIR;1' in R.listing(im, '[P]'), tree_ok(im, '[P.X2]')))
     im = moved(work, base, kind, level, hl, 'a2', 'RENAME [P]X.DIR [Q]', '[Q]X.DIR;1', 'X.DIR;1', '[Q]')
@@ -193,7 +193,7 @@ def cases(work, kind, level, hl):
         h0 = sha(im)
         rc, out = S.ods2(im, 'RENAME [P]X.DIR [Q]-B.DIR')
         check('%s b9: a name CREATE/DIRECTORY would refuse (-B on ODS-2) is refused, the image is unchanged' % kind, (True, h0), ('%ODS2-I-RENAMED' not in out, sha(im)))
-    # --- the stopped states (made by hand): finish, adopt, alias, the cycle of review 71 C1
+    # --- the stopped states (made by hand): finish, adopt, alias, the cycle
     for state in ('first', 'second'):
         sb = S.build(work, level, hl, state, False, 'rs')
         im = fresh(sb, work, 'fin_' + state)
@@ -229,7 +229,7 @@ def cases(work, kind, level, hl):
     rc, out = S.run(['env', 'ODS2_TEST_MAX_DIR_DEPTH=4', './ods2_fault', im, 'RENAME [P]X.DIR [D1.D2]'])
     check('%s depth: the same into [D1.D2] (level 4) goes through' % kind, (0, True), (rc, 'X.DIR;1' in R.listing(im, '[D1.D2]')))
     if level == 2:
-        # the VAX opens 8 names and fails on the 9th (CORPUS 12.3, 65.3; 66.3 after a RENAME): warn ABOVE 8 (review 73 S5)
+        # the VAX opens 8 names and fails on the 9th (after a RENAME): warn ABOVE 8
         im = fresh(deep, work, 'nine')
         chain = 'D1.D2.D3'
         for i in range(4, 8):
@@ -238,8 +238,8 @@ def cases(work, kind, level, hl):
         rc, out = S.ods2(im, 'RENAME [P]Y.DIR [%s]' % chain)
         check('%s eight names: the empty directory Y moved to [%s] is the 8th name: succeeds, no warning' % (kind, chain), (0, False), (rc, 'DEEPDIR' in out))
         rc, out = S.ods2(im, 'RENAME [P]X.DIR [%s]' % chain)
-        check('%s nine names: X moved to [%s] (its subdirectory S is the 9th name) succeeds and WARNS (the VAX cannot open the 9th name: CORPUS 66.3)' % (kind, chain), (0, True), (rc, 'DEEPDIR' in out and 'more than 8 names' in out))
-    # review 73 S1: a tree that holds a directory alias cannot be moved; the message says how to go on
+        check('%s nine names: X moved to [%s] (its subdirectory S is the 9th name) succeeds and WARNS (the VAX cannot open the 9th name)' % (kind, chain), (0, True), (rc, 'DEEPDIR' in out and 'more than 8 names' in out))
+    # a tree that holds a directory alias cannot be moved; the message says how to go on
     im = mk(work, level, hl, 'alias')
     assert S.ods2(im, 'COPY %s [P.X.S]STUBA.TXT' % os.path.join(work, 'rd_b.txt'))[0] == 0
     if not hl:
@@ -249,7 +249,7 @@ def cases(work, kind, level, hl):
         rc, out = S.ods2(im, 'RENAME [000000]P.DIR [R]')
         check('%s S1: a tree with a directory alias (Y entered in P and inside P.X.S) cannot be moved: IDR-free refusal naming the entry and saying to run the stopped RENAME again OR DELETE the alias entry, the image is unchanged' % kind,
               (True, True, h0), ('entered twice' in out and 'DELETE the alias entry' in out, '%ODS2-I-RENAMED' not in out, sha(im)))
-    # review 73 N1: a VMS-made twin (a directory entered twice: [P]X.DIR and [Q]X.DIR, count 2) stopped in the second state of RENAME [P]X.DIR [R] has THREE entries and count 2. DELETE of the old entry or of the
+    # a VMS-made twin (a directory entered twice: [P]X.DIR and [Q]X.DIR, count 2) stopped in the second state of RENAME [P]X.DIR [R] has THREE entries and count 2. DELETE of the old entry or of the
     # alias entry removes that entry alone and takes the count down (1 for two entries); running the same RENAME again finishes with two entries and count 2.
     if hl:
         def tw(tag):
@@ -272,7 +272,7 @@ def cases(work, kind, level, hl):
             im = tw('d' + how[4])
             rc, out = S.ods2(im, cmd)
             check('%s N1: DELETE of %s removes that entry alone and takes the count to 1 (two entries)' % (kind, how), (0, (want, 1)), (rc, state(im)))
-    # CORPUS 72 (pair 4 of the b2-d3 images): DD (of DB4) is ALSO entered as DD.DIR inside SUB4 (an alias entry; its back link names DB4). VMS's IDR follows only the typed path, so
+    # (pair 4 of the b2-d3 images): DD (of DB4) is ALSO entered as DD.DIR inside SUB4 (an alias entry; its back link names DB4). VMS's IDR follows only the typed path, so
     # RENAME [DA4]SUB4.DIR [DB4.DD] (the typed path never names SUB4) makes a CYCLE on VMS; ods2v2 also walks the directories below the source (DD is one of them) and refuses.
     if not hl:
         im = mk(work, level, hl, 'da4')
@@ -282,11 +282,11 @@ def cases(work, kind, level, hl):
         S.entry_fid(im, S.fnum(im, '[DA4]SUB4.DIR'), 'DD.DIR', S.fnum(im, '[DB4]DD.DIR'))
         h0 = sha(im)
         rc, out = S.ods2(im, 'RENAME [DA4]SUB4.DIR [DB4.DD]')
-        check('%s CORPUS 72: RENAME [DA4]SUB4.DIR [DB4.DD] (DD is also entered inside SUB4: VMS makes a cycle) is refused, IDR, the image is unchanged, the checker finds no cycle' % kind,
+        check('%s RENAME [DA4]SUB4.DIR [DB4.DD] (DD is also entered inside SUB4: VMS makes a cycle) is refused, IDR, the image is unchanged, the checker finds no cycle' % kind,
               (True, h0, []), ('-RMS-E-IDR' in out, sha(im), [e for e in checker(im)[0] if 'cycle' in e]))
         rc, out = S.ods2(im, 'RENAME [DA4]SUB4.DIR [DA4.SUB4.DD]')
-        check('%s CORPUS 72: RENAME [DA4]SUB4.DIR [DA4.SUB4.DD] (the typed path goes through SUB4) is refused as well, the image is unchanged' % kind, (True, h0), ('-RMS-E-IDR' in out, sha(im)))
-    # review 73 S2: moving into a directory whose back link is dead: the message names the way out; renaming that directory first adopts it
+        check('%s RENAME [DA4]SUB4.DIR [DA4.SUB4.DD] (the typed path goes through SUB4) is refused as well, the image is unchanged' % kind, (True, h0), ('-RMS-E-IDR' in out, sha(im)))
+    # moving into a directory whose back link is dead: the message names the way out; renaming that directory first adopts it
     im = fresh(base, work, 'dead')
     qnum = S.fnum(im, '[000000]Q.DIR')
     lbn = S._header_lbn(im, qnum)
@@ -306,7 +306,7 @@ def cases(work, kind, level, hl):
     check('%s S2: RENAME of that directory adopts it (name and back link written); then the move into it goes through' % kind, (0, 0, True), (rc, rc2, 'X.DIR;1' in R.listing(im, '[Q2]')))
     im = fresh(base, work, 'wording')
     rc, out = S.ods2(im, 'RENAME [P]X.DIR [P]Y.DIR')
-    check('%s review 73: an existing target name answers for a DIRECTORY ("a directory is not given another version"), not the file wording' % kind, (True, False), ('a directory is not given another version' in out, 'a file cannot be made' in out))
+    check('%s an existing target name answers for a DIRECTORY ("a directory is not given another version"), not the file wording' % kind, (True, False), ('a directory is not given another version' in out, 'a file cannot be made' in out))
 
 
 def main():

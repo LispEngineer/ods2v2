@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""zerofill_check.py : whatever ods2v2 makes must not show the old contents of free blocks (review 56 F1). The stored HIGHWATER of a new directory or file is HIBLK + 1, which says
+"""zerofill_check.py : whatever ods2v2 makes must not show the old contents of free blocks. The stored HIGHWATER of a new directory or file is HIBLK + 1, which says
 every allocated block was written: so every allocated block must hold what was written, the data or zeros, never what a deleted file left on the disk.
 For both levels and the clusters 8 and 64: the free space is filled with 0xA5 (a file of that byte is copied in and deleted), then CREATE/DIRECTORY, a sub-directory made by
 IMPORT, a file and a file of several clusters are made; every allocated block of each is read from the image by an independent reader (ods5check's volume reader, no ods2v2 code)
 and compared: a directory is its entries in block 1 (no 0xA5 byte among them) and zeros in every other block; a file is its bytes and zeros after them; and the header's HIGHWATER is HIBLK + 1.
-Run from the project root (./ods2, ./ods2_init, tests/ods5check.py). Prints PASS/FAIL lines, exit 1 on any FAIL. Written before the fix (tests first): on ods5-dirhdr a1ec409 a new
+Run from the project root (./ods2, ./ods2_init, tests/ods5check.py). Prints PASS/FAIL lines, exit 1 on any FAIL. Written before the fix (tests first): on the code before the fix a new
 directory at ODS-2 with a cluster over 1 kept 0xA5 in blocks 2 to the end of its allocation."""
 import os
 import re

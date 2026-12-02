@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-/* ods5_review_selftest - the library side of the ods5-read review fixes:
+/* ods5_review_selftest - the library side of the review fixes of the ODS-5 reader:
  *  2  INDEXF.SYS extension headers (and those of any file) are accepted only if they are the
  *     next segment: valid checksum, the file number the chain names, SEG_NUM, back link;
  *  3  ods2_parse_directory_records skips a record it cannot read and goes on;
@@ -89,7 +89,7 @@ int main(void)
     }
     printf("PASS: control characters, '/' and ambiguous '%%' escape to %%XX and back\n");
 
-    /* --- the folding VMS V8.4 applies to names (measured on VMS, CORPUS.md 8 "Question (b)") --- */
+    /* --- the folding VMS V8.4 applies to names (measured on VMS) --- */
     {
         /* names that fold together are one name (versions of it on VMS) */
         assert(ods5_fold('d') == ods5_fold('D') && ods5_fold(0x1C4) == ods5_fold(0x1C5) && ods5_fold(0x1C5) == ods5_fold(0x1C6));

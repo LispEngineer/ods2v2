@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""exthdr_attr_check.py : the record-attribute fields of the extension headers of a file made by ONE allocation (follow-up d item 6; CORPUS 61, ods5-vms3's measurement on ASIM5 V8.4 and
-PHVS2 VAX V7.3, ODS-2 and ODS-5, byte-identical on both machines): each extension header holds the primary header's RTYPE, RATTRIB, RSIZE and MAXREC and the values HIBLK 0, EFBLK 1,
+"""exthdr_attr_check.py : the record-attribute fields of the extension headers of a file made by ONE allocation (follow-up d item 6, a VMS measurement on Alpha V8.4 and
+VAX V7.3, ODS-2 and ODS-5, byte-identical on both machines): each extension header holds the primary header's RTYPE, RATTRIB, RSIZE and MAXREC and the values HIBLK 0, EFBLK 1,
 FFBYTE 0, stored HIGHWATER 1; the primary header holds the file's own HIBLK, EFBLK, FFBYTE and stored HIGHWATER = HIBLK + 1. (VMS writes RSIZE 0 and HIBLK = the blocks the primary maps in
 the extension headers of a file it GREW by one-block extends: ods2v2 never grows a file, it allocates in one go like COPY.)
-The rule is checked on (1) the VMS-made F1, F2 and F3 containers of ods5-vms3 (stageb8/asim5-fd-*-after.img, phvs2-fd-*-after.img; skipped when absent): the reference; (2) the files
+The rule is checked on (1) the VMS-made F1, F2 and F3 containers (stageb8/alpha84-fd-*-after.img, vax73-fd-*-after.img; skipped when absent): the reference; (2) the files
 ods2v2 makes on a fragmented volume of each level (tests/setfile_ext_check.py's build: A.DAT with ods2v2's default record attributes, B.DAT with COPY/FORMAT=FIX512, about 400 pieces each:
 a primary header and 4 or more extension headers). Run from the project root. Exit 1 on any FAIL. Written before the change (tests first): ods2v2 wrote the whole file's RSIZE, MAXREC,
 HIBLK, EFBLK and FFBYTE in every extension header."""
@@ -59,16 +59,16 @@ def main():
     os.makedirs(base, exist_ok=True)
     work = tempfile.mkdtemp(prefix='exthdr_attr_', dir=base)
     try:
-        d = os.path.expanduser('~/tmp/ods5-vms3/stageb8')
-        refs = [(p, spec) for p, spec in ((os.path.join(d, 'asim5-fd-f1-2-after.img'), '[DST]F1.DAT'), (os.path.join(d, 'asim5-fd-f3-2-after.img'), '[DST]F3.DAT'),
-                                          (os.path.join(d, 'asim5-fd-f2-2-after2.img'), '[DST]F2.DAT'), (os.path.join(d, 'phvs2-fd-f1-2-after.img'), '[DST]F1.DAT'),
-                                          (os.path.join(d, 'asim5-fd-f1-5-after.img'), '[DST]F1.DAT')) if os.path.exists(p)]
+        d = os.path.expanduser('~/tmp/vms-evidence/stageb8')
+        refs = [(p, spec) for p, spec in ((os.path.join(d, 'alpha84-fd-f1-2-after.img'), '[DST]F1.DAT'), (os.path.join(d, 'alpha84-fd-f3-2-after.img'), '[DST]F3.DAT'),
+                                          (os.path.join(d, 'alpha84-fd-f2-2-after2.img'), '[DST]F2.DAT'), (os.path.join(d, 'vax73-fd-f1-2-after.img'), '[DST]F1.DAT'),
+                                          (os.path.join(d, 'alpha84-fd-f1-5-after.img'), '[DST]F1.DAT')) if os.path.exists(p)]
         if not refs:
-            print('SKIP: the VMS-made F1/F2/F3 containers of ods5-vms3 are not in %s' % d)
+            print('SKIP: the VMS-made F1/F2/F3 containers are not in %s' % d)
         for p, spec in refs:
             ch = E.chain(p, spec)
             check('the VMS-made %s (%d headers) has the rule' % (os.path.basename(p), len(ch)), [], rule(ch) if len(ch) >= 3 else ['no extension headers'])
-            # MAXREC (byte 36) is 512 in the primary header and in every extension header of the VMS-made files (review 62 F1: byte 34 read BKTSIZE/VFCSIZE, 0)
+            # MAXREC (byte 36) is 512 in the primary header and in every extension header of the VMS-made files (byte 34 read BKTSIZE/VFCSIZE, 0)
             check('the VMS-made %s: MAXREC 512 in every header' % os.path.basename(p), [512] * len(ch), [attrs(h)['maxrec'] for n, h in ch])
         for level in (2, 5):
             img = S.build(level, work, fixed_b=True, odd_a=True)       # A.DAT 100 bytes short of a block: FFBYTE of its primary header is not 0
@@ -78,7 +78,7 @@ def main():
             pa = attrs(E.chain(img, '[F]A.DAT')[0][1])
             check('ODS-%d: A.DAT has a nonzero FFBYTE in its primary header (so the extension headers writing 0 is a rule, not a coincidence): %d' % (level, pa['ffbyte']), True, pa['ffbyte'] != 0)
             check('ODS-%d: the primary header of A.DAT holds the file: HIBLK, EFBLK and stored HIGHWATER = HIBLK + 1' % level, True, pa['hiblk'] > 0 and pa['highwater'] == pa['hiblk'] + 1 and pa['efblk'] >= pa['hiblk'])
-            # a MAXREC that differs in one extension header must be caught (review 62 F1: the test guards MAXREC)
+            # a MAXREC that differs in one extension header must be caught (the test guards MAXREC)
             ch = E.chain(img, '[F]A.DAT')
             lbn = E.D.lbn(E.O.Vol(img), ch[2][0])
             with open(img, 'r+b') as f:

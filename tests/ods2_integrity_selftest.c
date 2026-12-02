@@ -129,7 +129,7 @@ static void check_listed_file_intact(ods2_volume_t *vol, unsigned dir_num, const
     }
 }
 
-/* The invariant of review 7 (R7-1): no header that could be finished or recovered maps a free cluster. Every header
+/* The invariant: no header that could be finished or recovered maps a free cluster. Every header
    slot that holds a header marked for delete with its FID still intact must map only allocated clusters. */
 static void check_no_marked_header_maps_free(ods2_volume_t *vol)
 {
@@ -478,7 +478,7 @@ int main(void)
                "an uninitialised block\n", full2);
     }
 
-    /* ---- a refusal leaves nothing behind (review 15) ---- */
+    /* ---- a refusal leaves nothing behind ---- */
     {
         uint8_t h[512], blk[512], pb[512];
         ods2_fid_t victim, pfid, tail, big;

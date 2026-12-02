@@ -2,7 +2,7 @@
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
 # cli_setfile_check.sh - SET FILE/PROTECTION and SET FILE/OWNER_UIC (PLAN_WRITE_OPS item 4), ODS-2 and ODS-5. The expectations are what VMS itself did
-# (CORPUS 49.4 on VAX V7.3, 49.8 on V8.4, 49.7 for the process that is not the volume owner):
+# (on VAX V7.3 and V8.4, and for the process that is not the volume owner):
 #   * /PROTECTION: a partial specification changes only the fields named; a field with no letters and no colon clears it ("O,G,W"); the long names SYSTEM:
 #     and OWNER: are accepted; a repeated field takes the last; (O:X) is %SET-F-SYNTAX, error parsing 'X' and changes nothing; the value the file
 #     already has succeeds and still counts as a revision;
@@ -14,7 +14,7 @@
 #     one is refused;
 #   * /OWNER_UIC: [group,member] in octal, also the 11-digit form [00000000200,00000000003]; [128,3] is a syntax error (128 is not octal); [777,3] works;
 #     [SYSTEM] is [1,4]; a name that needs the rights database ([USERS,USER1]) is refused; each success adds 1 to the revision, even for the same owner;
-#   * ods2v2 acts as a privileged process: no NOPRIV refusals (VMS refuses an unprivileged process that is not the volume owner: CORPUS 49.7);
+#   * ods2v2 acts as a privileged process: no NOPRIV refusals (VMS refuses an unprivileged process that is not the volume owner);
 #   * only one of /PROTECTION and /OWNER_UIC per command (both at once was not measured).
 # After every step the independent checker (ods5check.py) is clean, which includes the header checksum. Called by `make test`; run from the project root.
 
@@ -152,7 +152,7 @@ CMD
     check "ODS-$level S6: both qualifiers in one command are refused, nothing changes" "1 [200,5]" "$(echo "$o" | grep -c 'usage') $(owner "$img" $f2)"
     before=$(prot "$img" '[S]G.DAT')
     o=$(setf "$img" "SET FILE/PROTECTION=(W:R) [S]F1.TXT [S]G.DAT")
-    check "ODS-$level S6: a second spec is refused (%SET-F-TOOMANY) and nothing is changed (review 49 N2: it was ignored in silence)" "%SET-F-TOOMANY, SET FILE takes one file specification, and \"[S]G.DAT\" follows \"[S]F1.TXT\": nothing is changed (run SET FILE once for each)|$before" "$o|$(prot "$img" '[S]G.DAT')"
+    check "ODS-$level S6: a second spec is refused (%SET-F-TOOMANY) and nothing is changed (it was ignored in silence)" "%SET-F-TOOMANY, SET FILE takes one file specification, and \"[S]G.DAT\" follows \"[S]F1.TXT\": nothing is changed (run SET FILE once for each)|$before" "$o|$(prot "$img" '[S]G.DAT')"
     o=$(setf "$img" "SET FILE/PROTECTION=(W:R) [S]G.DAT /LOG")
     check "ODS-$level S6: a qualifier after the spec is refused with a hint where qualifiers go" "1" "$(echo "$o" | grep -c 'qualifiers go before the spec')"
     check "ODS-$level S6: ods5check is clean at the end" "0 error(s), 0 warning(s)" "$(clean "$img")"

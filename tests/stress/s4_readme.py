@@ -10,16 +10,16 @@ import ods5read, stress   # noqa: E402
 out, rev = os.path.abspath(sys.argv[1]), sys.argv[2]
 src_text = sys.argv[3] if len(sys.argv) > 3 else 'origin/ods5 %s' % rev
 WHAT = {
-    's4-repair-f2': "REPAIR image: B321's s4-f2-fresh as a real VAX left it (written by ods2v2 before the stream MRS/LRL fix), after `SET FILE/ATTRIBUTES=(MRS:0) [000000...]*.*` with 110b503: 2 files changed (PYHKEUJA1$. MRS 512 -> 0, LRL 512 -> 1488; JD.K MRS 512 -> 0, LRL 512 -> 91), see s4-repair-f2.CHANGES.TXT; nothing else, no file's bytes changed. Bug A's directory [..Y.-U7NL] is still in it (checker: 1 warning, on purpose): its files are `unreachable-bugA` in MANIFEST_VMS",
+    's4-repair-f2': "REPAIR image: an earlier s4-f2-fresh as a real VAX left it (written by ods2v2 before the stream MRS/LRL fix), after `SET FILE/ATTRIBUTES=(MRS:0) [000000...]*.*` with 110b503: 2 files changed (PYHKEUJA1$. MRS 512 -> 0, LRL 512 -> 1488; JD.K MRS 512 -> 0, LRL 512 -> 91), see s4-repair-f2.CHANGES.TXT; nothing else, no file's bytes changed. Bug A's directory [..Y.-U7NL] is still in it (checker: 1 warning, on purpose): its files are `unreachable-bugA` in MANIFEST_VMS",
     'up2-starter': "upstream's own ods2 (branch fix-integrity 4aa2507) on its starter volume (VMS 7.1 INITIALIZE, RA92, label TRANSFER -> UP2START): 100 random COPY / DELETE / CREATE/DIRECTORY / SET FILE/VERSION_LIMIT operations, then a directory split phase (70 files with 39.39-character names in one directory, half deleted)",
-    'up2-asim6': "V7.3-2-made ODS2T6 corpus volume (asim6-ods2t6) + the same 100 operations and split phase with upstream's ods2 (label UP2A6)",
-    'up2-phvs2': "VAX V7.3-made ODS-2 volume (phvs2-ods2v) + the same 100 operations and split phase (label UP2PH)",
+    'up2-alpha732': "V7.3-2-made ODS2T6 corpus volume (alpha732-ods2) + the same 100 operations and split phase with upstream's ods2 (label UP2A6)",
+    'up2-vax73': "VAX V7.3-made ODS-2 volume (vax73-ods2) + the same 100 operations and split phase (label UP2PH)",
     'up2-full': "the VAX V7.3-made volume filled to the brim with upstream's ods2 (the last COPY refused; label UP2FULL)",
     's4-f2-fresh': 'ods2_init volume, 150 random operations (directories up to 7 deep, files 0..6 MB, deletes, aliases, relabel)',
     's4-f5-hl': 'ods2_init volume, 150 random operations: spaces, dots, ISO Latin-1, UCS-2, 236-character names, hard links, symbolic links, IMPORT trees',
     's4-f5-nohl': 'the same without HARDLINKS (aliases, link count 0), cluster 3 (100002 blocks)',
-    's4-vms5-heavy': 'the VMS-made ODS-5 corpus volume asim12-ods5t (V8.4-2L2 INITIALIZE, HARDLINKS) + 250 ods2v2 operations (deletes of VMS files, new trees, links); label S4VMS5',
-    's4-vms2-heavy': 'V7.3-2-made ODS2T6 corpus volume (asim6-ods2t6), then 250 more operations; label S4VMS2',
+    's4-vms5-heavy': 'the VMS-made ODS-5 corpus volume alpha84-ods5 (V8.4-2L2 INITIALIZE, HARDLINKS) + 250 ods2v2 operations (deletes of VMS files, new trees, links); label S4VMS5',
+    's4-vms2-heavy': 'V7.3-2-made ODS2T6 corpus volume (alpha732-ods2), then 250 more operations; label S4VMS2',
     's4-full': 'filled to the brim: 0 free blocks (last COPY refused, then 1-3 byte files until nothing fit)',
     's4-full2': 'the same on ODS-2',
     's4-exthdr': '1000 small files, half deleted, 3 big files fragmented into the holes: extension headers',

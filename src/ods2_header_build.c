@@ -94,7 +94,7 @@ bool ods2_header_set_name(uint8_t *header, const char *ident_name)
     size_t idb = (size_t) core->idoffset * 2, mpb = (size_t) core->mpoffset * 2;
     size_t avail;                                                                   /* the ident area the header has */
 
-    /* The offsets are the header's own, and a damaged header (review 79 E1) may hold anything: the ident area starts after the fixed 80 bytes, ends at or before byte 510 (the checksum is
+    /* The offsets are the header's own, and a damaged header may hold anything: the ident area starts after the fixed 80 bytes, ends at or before byte 510 (the checksum is
        the last word), and is as long as the fields it must hold: the 20-byte name of level 2, the fixed part of an FI5 (76 bytes). Anything else: refused, the header untouched */
     if (idb < 80 || idb > mpb || mpb > 510) return false;
     avail = mpb - idb;
@@ -107,7 +107,7 @@ bool ods2_header_set_name(uint8_t *header, const char *ident_name)
         if (!level5_name(ident_name, name, sizeof(name), &name_len, &name_type) || name_len > 255) return false;
         need = ODS5_FI5_FILENAME + name_len > 120 ? ODS5_FI5_FILENAME + name_len : 120;
         if (need > avail) {
-            /* a longer name: the ident area grows and the map area moves up with MPOFFSET (CORPUS 67.5, V8.4: MPOFFSET 100 to 109 for a 62-byte name, to 149 for 142 bytes; ACOFFSET and RSOFFSET stay).
+            /* a longer name: the ident area grows and the map area moves up with MPOFFSET (V8.4: MPOFFSET 100 to 109 for a 62-byte name, to 149 for 142 bytes; ACOFFSET and RSOFFSET stay).
                No room above the map (the ACL, or the end of the header): refused, the header untouched */
             size_t new_mp = (size_t) core->idoffset + (need + 1) / 2, map_bytes = (size_t) core->map_inuse * 2;
             size_t limit = core->acoffset != 255 ? (size_t) core->acoffset * 2 : 510;
@@ -117,7 +117,7 @@ bool ods2_header_set_name(uint8_t *header, const char *ident_name)
             core->mpoffset = (uint8_t) new_mp;
             avail = (size_t) core->mpoffset * 2 - (size_t) core->idoffset * 2;
         }
-        /* a shorter name: MPOFFSET stays and the name field is zero-filled to the end of the ident area, nothing of the old name left (CORPUS 67.5) */
+        /* a shorter name: MPOFFSET stays and the name field is zero-filled to the end of the ident area, nothing of the old name left */
         ident[ODS5_FI5_CONTROL] = (uint8_t) ((ident[ODS5_FI5_CONTROL] & ~ODS5_FI5_NAMETYPE_MASK) | name_type);
         ident[ODS5_FI5_NAMELEN] = (uint8_t) name_len;
         memset(ident + ODS5_FI5_FILENAME, 0, avail - ODS5_FI5_FILENAME);
@@ -144,7 +144,7 @@ size_t ods2_header_map_offset(const ods2_header_spec_t *spec)
     size_t len, ident;
     unsigned type;
 
-    /* An extension header (seg_num != 0) as VMS makes it (CORPUS 58.6, follow-up d; the VMS-made ones of asim5-frag-sf and phvs2: 24 of 24): the "ident area" is the first 20 bytes
+    /* An extension header (seg_num != 0) as VMS makes it (follow-up d; the VMS-made ones of alpha84-frag-sf and vax73: 24 of 24): the "ident area" is the first 20 bytes
        only (at level 2 the file name, at level 5 the FI5 prefix) and the map starts at byte 100 (word 50). The INDEXF.SYS extension header at level 2 (spec flag
        reserved_recprot) keeps the old layout: ods5check and ods2_indexf_ext_looks_ods2v2 key on its map at word 100 and no VMS-made one has been seen. */
     if (spec->seg_num != 0 && (spec->level == ODS5_LEVEL_5 || !spec->reserved_recprot)) return ODS2_HEADER_IDOFFSET_BYTES + 20;
@@ -213,7 +213,7 @@ bool ods2_build_file_header(uint8_t *header_out, const ods2_header_spec_t *spec)
     core->fileprot = 0xfa00;
     core->recprot = 0;            /* every file and directory VMS makes (follow-up b); the reserved files are marked below */
     if (spec->filechar & 0x2000u) {
-        /* A directory made by CREATE/DIRECTORY, at both levels (the step 0 containers of VAX V7.3 and V8.4, ODS-2 and ODS-5; CORPUS 49 and 53): not deletable by group or
+        /* A directory made by CREATE/DIRECTORY, at both levels (the step 0 containers of VAX V7.3 and V8.4, ODS-2 and ODS-5): not deletable by group or
            world (S:RWE,O:RWE,G:RE,W:E = 0xBA88) and no record protection. ods2v2 wrote 0xFA00 and 0xFE00 for a directory on ODS-2 (follow-up c). */
         core->fileprot = 0xba88;
     }
@@ -229,7 +229,7 @@ bool ods2_build_file_header(uint8_t *header_out, const ods2_header_spec_t *spec)
     }
     if (spec->reserved_recprot) core->recprot = 0xfe00;      /* INITIALIZE's reserved files, at either level (they are level 2 headers on an ODS-5 volume) */
     if (spec->use_owner_prot) {
-        /* a new version takes the owner and protection of the highest version before it (CORPUS 49.9) */
+        /* a new version takes the owner and protection of the highest version before it */
         core->fileowner_uic[0] = spec->owner_uic[0];
         core->fileowner_uic[1] = spec->owner_uic[1];
         core->fileprot = spec->fileprot;
@@ -304,7 +304,7 @@ bool ods2_build_file_header(uint8_t *header_out, const ods2_header_spec_t *spec)
         /* FI2$W_REVISION: binary revision count. 1, matching every
            real freshly-created file examined - not 0 (this file has
            been "revised" once, by being written). */
-        ident[20] = (spec->seg_num == 0 && !(spec->filechar & 0x2000u)) ? 1 : 0;      /* a directory made by CREATE/DIRECTORY has revision 0 (CORPUS 53), as at level 5 */
+        ident[20] = (spec->seg_num == 0 && !(spec->filechar & 0x2000u)) ? 1 : 0;      /* a directory made by CREATE/DIRECTORY has revision 0, as at level 5 */
         ident[21] = 0;
 
         /* FI2$Q_CREDATE / FI2$Q_REVDATE: binary 64-bit VMS timestamp -

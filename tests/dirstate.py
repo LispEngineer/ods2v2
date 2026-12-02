@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""dirstate.py - host-side makers of the stopped states of a directory move (RENAME step 3, review 71), WITHOUT any RENAME code: ods2v2 builds the volume (CREATE/DIRECTORY, COPY, LINK of a stub file) and a host
+"""dirstate.py - host-side makers of the stopped states of a directory move (RENAME step 3), WITHOUT any RENAME code: ods2v2 builds the volume (CREATE/DIRECTORY, COPY, LINK of a stub file) and a host
 patch sets the directory file's back link, revision and date (what the first, header, write of a header-first RENAME does) and turns a stub link into a second entry of the directory. The same method as
 ods5-cli's corpus/followup_f/make_stageb_images.py (b2-d3). Used by tests/dir_delete_check.py. Run from the project root (./ods2, ./ods2_init built)."""
 import calendar
@@ -38,7 +38,7 @@ def _header_lbn(img, num):
 
 
 def move_header(img, num, to_dir_num, hl=False):
-    """the header-first write of a directory move: back link := the target parent (its own sequence), revision +1, the level's date := local now. The link count is NOT touched (CORPUS 72.3: VMS's RENAME of a directory leaves it as it was)"""
+    """the header-first write of a directory move: back link := the target parent (its own sequence), revision +1, the level's date := local now. The link count is NOT touched (VMS's RENAME of a directory leaves it as it was)"""
     lbn = _header_lbn(img, num)
     dl = _header_lbn(img, to_dir_num)
     with open(img, 'r+b') as f:
@@ -102,7 +102,7 @@ def entry_fid(img, dir_num, name, to_num):
 
 def build(work, level, hl, state, empty, tag='ds'):
     """a volume with the old parent [P], the new parent [Q], the directory [P.X] (with F.TXT and a subdirectory S with G.TXT unless `empty`), and the stopped state of RENAME [P]X.DIR [Q]:
-    state 'twin' (the header untouched, a second entry [Q]X.DIR as VMS makes one; HARDLINKS: count 2), 'first' (ONE entry [P]X.DIR, the header names Q: back link Q, revision 2; HARDLINKS: count 1, CORPUS 72.3) or 'second' (TWO entries [P]X.DIR and [Q]X.DIR; HARDLINKS: count 1, CORPUS 72.3) or 'none'"""
+    state 'twin' (the header untouched, a second entry [Q]X.DIR as VMS makes one; HARDLINKS: count 2), 'first' (ONE entry [P]X.DIR, the header names Q: back link Q, revision 2; HARDLINKS: count 1) or 'second' (TWO entries [P]X.DIR and [Q]X.DIR; HARDLINKS: count 1) or 'none'"""
     img = os.path.join(work, '%s_%d%s_%s_%s.img' % (tag, level, 'h' if hl else '', state, 'e' if empty else 'n'))
     if os.path.exists(img):
         os.remove(img)

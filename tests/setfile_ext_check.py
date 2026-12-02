@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""setfile_ext_check.py : SET FILE/OWNER_UIC on a file with extension headers (CORPUS 56.2, OpenVMS Alpha V8.4, ODS-2 and ODS-5): VMS writes the new owner into EVERY
+"""setfile_ext_check.py : SET FILE/OWNER_UIC on a file with extension headers (OpenVMS Alpha V8.4, ODS-2 and ODS-5): VMS writes the new owner into EVERY
 extension header and leaves their FILEPROT alone; the protection change touches the primary header only. Also: the primary header's revision goes up by 1 per command, the
 header checksums are right, a second fragmented file that was not named is not touched, the file's bytes read back as before, ods5check is clean.
-Run from the project root (./ods2, ./ods2_init, tests/ods5check.py). Prints PASS/FAIL lines; exit status 1 on any FAIL. Written before the change (tests first): on ods5-ops234
-2ce9fa6 SET FILE/OWNER_UIC changed the primary header only."""
+Run from the project root (./ods2, ./ods2_init, tests/ods5check.py). Prints PASS/FAIL lines; exit status 1 on any FAIL. Written before the change (tests first): on the code before the fix
+SET FILE/OWNER_UIC changed the primary header only."""
 import hashlib
 import os
 import shutil

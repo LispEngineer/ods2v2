@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""dir_delete_check.py - the DELETE rule for a DIRECTORY file and ods5check's two rules about a directory entered more than once (review 71 C2 and the checker section; ods5-dirdel). The stopped states of
+"""dir_delete_check.py - the DELETE rule for a DIRECTORY file and ods5check's two rules about a directory entered more than once (and the checker section; ods5-dirdel). The stopped states of
 a directory move are made by hand (tests/dirstate.py: no RENAME code). The rule, in delete_version_body before all its branches (so DELETE, a wildcard DELETE, PURGE and every limit prune have it):
   "never remove the last entry of a directory that is not empty":
   1. if the header's back-link directory holds ANOTHER entry for this whole file ID, remove THIS entry alone (HARDLINKS: the link count goes down too);
@@ -110,10 +110,10 @@ def delete_rule(work, name, level, hl):
                           (False, True, True, [], free_blocks(im) == f0), ('X.DIR;1' in listing(im, '[P]'), 'X.DIR;1' in listing(im, '[Q]'), 'DIRERR' not in S.ods2(im, 'DIR [Q.X]')[1],
                                                                           [w for w in checker(im)[1] if 'not in use' in w or 'dangling' in w], True))
                     if hl:
-                        check('%s: %s: the link count stays 1 (CORPUS 72.3: a directory RENAME writes no count, so the second state has count 1 for two entries; nothing goes below 1)' % (label, how), 1, (count_and_backlink(im, '[Q]X.DIR;1') or (None,))[0])
+                        check('%s: %s: the link count stays 1 (a directory RENAME writes no count, so the second state has count 1 for two entries; nothing goes below 1)' % (label, how), 1, (count_and_backlink(im, '[Q]X.DIR;1') or (None,))[0])
                 elif hl and state == 'twin':
-                    # review 72 S1: an EMPTY directory with a level-5 header and a count above 1 takes the link branch: the entry goes, the count goes down; the file stays (the twin: a directory VMS entered twice, count 2)
-                    check('%s: %s does not say plainly "deleted": the entry went, the directory file stays (review 73 S3)' % (label, how), (False, True), ('%ODS2-I-DELETED' in out, 'stays allocated' in out or 'is not deleted' in out or 'not deleted' in out))
+                    # an EMPTY directory with a level-5 header and a count above 1 takes the link branch: the entry goes, the count goes down; the file stays (the twin: a directory VMS entered twice, count 2)
+                    check('%s: %s does not say plainly "deleted": the entry went, the directory file stays' % (label, how), (False, True), ('%ODS2-I-DELETED' in out, 'stays allocated' in out or 'is not deleted' in out or 'not deleted' in out))
                     cb = count_and_backlink(im, '[Q]X.DIR;1') if state == 'twin' else None
                     check('%s: %s takes the HARDLINKS link branch (count 2): the entry goes, the directory file STAYS allocated (no blocks come back), the count is 1' % (label, how),
                           (False, True, 1), ('X.DIR;1' in listing(im, '[P]'), free_blocks(im) == f0, count_by_number(im, S.fnum(base, '[P]X.DIR'))))
@@ -130,7 +130,7 @@ def delete_rule(work, name, level, hl):
                 f1 = free_blocks(im)
                 rc, out = S.ods2(im, 'DELETE [Q]X.DIR')
                 if empty and hl:
-                    # CORPUS 72.3: count 1 (a directory RENAME writes none): not the link branch; the directory file is deleted with the last entry known, [P]X.DIR dangles, as for a file's two names on a plain volume
+                    # count 1 (a directory RENAME writes none): not the link branch; the directory file is deleted with the last entry known, [P]X.DIR dangles, as for a file's two names on a plain volume
                     check('%s: DELETE [Q]X.DIR of an EMPTY directory with a count of 1: the directory FILE is deleted (its blocks come back), as before' % label, (True, True),
                           ('X.DIR;1' not in listing(im, '[Q]'), free_blocks(im) > f1))
                 elif empty:
@@ -142,7 +142,7 @@ def delete_rule(work, name, level, hl):
 
 
 def no_hint(work, name, level, hl):
-    """rev2's note on review 72: the refusal of a non-empty directory names the RENAME that finishes a stopped move only when the header names another directory: not for a back link of (16777215,0,0) or 0"""
+    """a reviewer's note on the refusal of a non-empty directory names the RENAME that finishes a stopped move only when the header names another directory: not for a back link of (16777215,0,0) or 0"""
     import struct
     for label, bl in (('(16777215,0,0)', (0xFFFF, 0, 0, 0xFF)), ('(0,0,0)', (0, 0, 0, 0))):
         im = S.build(work, level, hl, 'none', False, 'nh')

@@ -65,7 +65,7 @@ const char *ods2_rec_check_attrs(const ods2_rec_attrs_t *a)
 {
     unsigned cc = ((a->rat & ODS2_RAT_FTN) ? 1u : 0u) + ((a->rat & ODS2_RAT_CR) ? 1u : 0u) +
                   ((a->rat & ODS2_RAT_PRN) ? 1u : 0u);
-    /* VMS TYPE refuses (%TYPE-F-OPENOUT ... -RMS-F-RAT, batch m2b): FIX with PRN, VAR with PRN, FIX with CR and
+    /* VMS TYPE refuses (%TYPE-F-OPENOUT ... -RMS-F-RAT): FIX with PRN, VAR with PRN, FIX with CR and
        FTN together. RMS keeps FTN, CR and PRN exclusive, and print-file carriage control needs the
        fixed control area of a VFC file. */
     if (cc > 1 || ((a->rat & ODS2_RAT_PRN) && a->rfm != ODS2_RFM_VFC)) {
@@ -130,7 +130,7 @@ static bool put(ods2_rec_decoder_t *d, const uint8_t *p, size_t n)
 }
 
 /*
- * Carriage control, as VMS TYPE passes it on (measured on V8.4-2L2, batch m2: the records TYPE wrote with
+ * Carriage control, as VMS TYPE passes it on (measured on V8.4-2L2: the records TYPE wrote with
  * their prefix/postfix bytes, and a terminal capture). Each record leaves TYPE as prefix, data, postfix:
  *   RAT CR (also every stream format): prefix 0x01 (one line feed), postfix 0x8D (a carriage return)
  *   print file (RAT PRN, VFC): the first two bytes of the record's fixed control area, as they are

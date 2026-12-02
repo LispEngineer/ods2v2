@@ -130,7 +130,7 @@ int main(void)
         CHECK(!ods2_rec_feed(d, bad, sizeof(bad)) && ods2_rec_bad_data(d), "record length over 32767 is refused");
         ods2_rec_free(d);
     }
-    /* attribute combinations VMS TYPE refuses (batch m2b) */
+    /* attribute combinations VMS TYPE refuses */
     {
         ods2_rec_attrs_t b;
         memset(&b, 0, sizeof(b));

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""extseq_check.py : an extension header must name its primary header by FILE NUMBER AND SEQUENCE NUMBER (review 54 item 1). extension_header_ok compared the back link's file
+"""extseq_check.py : an extension header must name its primary header by FILE NUMBER AND SEQUENCE NUMBER. extension_header_ok compared the back link's file
 number only, so an extension header whose back link had the right number but another sequence (a header of an older file that had the number, or a crafted one) was taken as
 this file's next segment. In VMS-made volumes the back link of every extension header carries the primary header's sequence number (248 extension headers of 159 corpus images, 199 of
 them in files whose sequence number is above 1: none differs). For both levels: a file of several extension headers (tests/setfile_ext_check.py's build) reads back as before
@@ -73,13 +73,13 @@ def main():
                     f.seek(lbn * 512)
                     f.write(b)
                 rc, o, md2 = export_md5(img, '[F]A.DAT', work, 'a_' + which)
-                # review 59 S2: the refusal names the one cause and both file IDs (the primary's number and sequence as they are, and the sequence the back link carries)
+                # the refusal names the one cause and both file IDs (the primary's number and sequence as they are, and the sequence the back link carries)
                 prim = ch[0][0]
                 pseq = struct.unpack_from('<H', ch[0][1], 10)[0]
                 rcx, ox = ods2(img, 'TYPE [F]A.DAT')
                 check('%s: the refusal (%s extension header) names the cause: the back link\'s sequence, with both sequence numbers and the file number' % (tag, which),
                       True, 'back link' in ox and 'sequence' in ox and ('file %d' % prim) in ox and ('sequence %d' % pseq) in ox and ('sequence %d' % (pseq + 1)) in ox)
-                # review 59 S1: ods5check reports it too, as ods2 refuses it
+                # ods5check reports it too, as ods2 refuses it
                 pr = subprocess.run(['python3', '-I', 'tests/ods5check.py', img], capture_output=True, text=True)
                 errs = [ln for ln in pr.stdout.split('\n') if ln.startswith('ERROR') and 'back link' in ln and 'sequence' in ln]
                 check('%s: ods5check reports the wrong back-link sequence of the %s extension header as an error' % (tag, which), (1, True), (pr.returncode, bool(errs)))
@@ -90,7 +90,7 @@ def main():
                 check('%s: SET FILE/OWNER_UIC refuses it (%s extension header) and writes nothing' % (tag, which), True, rc != 0 and [x['owner'] for x in after] == [x['owner'] for x in chain_before])
                 rcb2, ob2, mdb2 = export_md5(img, '[F]B.DAT', work, 'b_' + which)
                 if which == 'first':
-                    # review 61 S3: the primary header's EXT_FID names the extension header by number and SEQUENCE; one whose sequence differs from the header's own (EXT_FID says
+                    # the primary header's EXT_FID names the extension header by number and SEQUENCE; one whose sequence differs from the header's own (EXT_FID says
                     # N+1, the header has N) is refused by ods2 and reported by ods5check
                     img3 = os.path.join(work, 'f%d.img' % level)
                     shutil.copyfile(img0, img3)

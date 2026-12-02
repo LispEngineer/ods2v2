@@ -35,11 +35,11 @@
  *     --nohighwater           HM2$M_NOHIGHWATER
  *     --cluster=N             cluster factor (default by size), 1 to 16380 as VMS INITIALIZE; --cluster-over-limit
  *                             also allows 16381 to 16383 (V8.4 and V7.3-2 INITIALIZE refuse them, and mount such a volume; the VAX
- *                             V7.3 INITIALIZE takes 16381 and 16382, CORPUS 40.2),
+ *                             V7.3 INITIALIZE takes 16381 and 16382),
  *                             and a cluster factor below ceil(blocks / (65535 x 4096)), which INITIALIZE refuses (HP's formula: the
  *                             storage bitmap, one bit per cluster, is limited to 65,535 blocks; V8.4, V7.3-2 and VAX V7.3 refuse
- *                             to mount such a volume, %MOUNT-F-FILESTRUCT, CORPUS 41, 43; the same size with the minimum cluster
- *                             mounts, 41.1, 43)
+ *                             to mount such a volume, %MOUNT-F-FILESTRUCT; the same size with the minimum cluster
+ *                             mounts)
  *     --maxfiles=N            maximum number of files (clipped to the number of blocks with a note; a count above blocks / (cluster + 1) is kept, with a note that VMS INITIALIZE may not allow it; --maxfiles-over-limit keeps even a count above the blocks)
  *     --geometry=SECTORS,TRACKS       the disk geometry the storage control block records (default 32,16; 63,255 above 16 GiB)
  *     --security=profile|empty|zero   what SECURITY.SYS holds (default: the profile record VMS writes)
@@ -155,33 +155,33 @@ int main(int argc, char **argv)
             fprintf(stderr, "ods2_init: --maxfiles=%u raised to %u (the minimum)\n", (unsigned) opt.maxfiles, (unsigned) written);
         }
         if (written > vms) {
-            fprintf(stderr, "ods2_init: %u maximum files written; VMS INITIALIZE would allow at most %u here (floor(blocks / (cluster + 1)): measured at clusters 1, 3, 8 and 16 on 8,192 and 16,384 blocks, on Alpha V8.4 (ODS-2 and ODS-5) and VAX V7.3 (ODS-2), ODS-5 on Alpha V8.4 only, CORPUS 62 and 64; VMS still reads and writes volumes above it)\n",
+            fprintf(stderr, "ods2_init: %u maximum files written; VMS INITIALIZE would allow at most %u here (floor(blocks / (cluster + 1)): measured at clusters 1, 3, 8 and 16 on 8,192 and 16,384 blocks, on Alpha V8.4 (ODS-2 and ODS-5) and VAX V7.3 (ODS-2), ODS-5 on Alpha V8.4 only; VMS still reads and writes volumes above it)\n",
                     (unsigned) written, (unsigned) vms);
         }
     }
     /* warnings: only for a volume that was made (a refused command prints none) */
     if (opt.cluster > 16380 && opt.cluster <= 16383 && opt.cluster_over_limit) {
         fprintf(stderr, "ods2_init: cluster factor %u: Alpha V8.4 and V7.3-2 INITIALIZE take 16,380 at most (%%INIT-F-BADCLUSTER above; "
-                "VAX V7.3 INITIALIZE took 16,381 and 16,382 and refused 16,383, CORPUS 40.2); a volume with cluster 16,383 was mounted "
-                "and written by V8.4 and V7.3-2 (ODS-2 and ODS-5) and by VAX V7.3 (ODS-2; its ODS-5 one was mounted, not written) (CORPUS 36.1, "
-                "39.1, 40.2), ods2v2-made volumes with 16,381 and 16,382 were not tried, no Alpha INITIALIZE makes one\n", opt.cluster);
+                "VAX V7.3 INITIALIZE took 16,381 and 16,382 and refused 16,383); a volume with cluster 16,383 was mounted "
+                "and written by V8.4 and V7.3-2 (ODS-2 and ODS-5) and by VAX V7.3 (ODS-2; its ODS-5 one was mounted, not written); "
+                "ods2v2-made volumes with 16,381 and 16,382 were not tried, no Alpha INITIALIZE makes one\n", opt.cluster);
     }
     if (opt.cluster != 0 && opt.cluster < ods2_init_min_cluster(opt.blocks) && opt.cluster_over_limit) {
         fprintf(stderr, "ods2_init: cluster factor %u on %llu blocks: VMS INITIALIZE refuses less than %u (HP's formula: the "
                 "storage bitmap, one bit per cluster, is limited to 65,535 blocks; VAX "
-                "V7.3 INITIALIZE of 2^31-16 blocks, of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried) and 17 and up refused, CORPUS 40.1); "
-                "V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%%MOUNT-F-FILESTRUCT, CORPUS 41, 43); the same size with the minimum cluster mounts (41.1, 43)\n",
+                "V7.3 INITIALIZE of 2^31-16 blocks, of the values tried, 1, 2, 4 and 8 refused and 9-16 accepted (11 not tried) and 17 and up refused); "
+                "V8.4, V7.3-2 and VAX V7.3 refuse to mount such a volume (%%MOUNT-F-FILESTRUCT); the same size with the minimum cluster mounts\n",
                 opt.cluster, (unsigned long long) opt.blocks, ods2_init_min_cluster(opt.blocks));
     }
     if (opt.blocks > 2147475456ULL) {
         /* measured: V7.3-2 mounts 2,147,475,456 blocks (2^31 - 8192) and refuses one block more, ODS-2 and ODS-5, whoever made
-           the volume (CORPUS 35.3). V8.4 mounts up to 4,261,348,350 blocks = 65534 x 255 x 255 and refuses more (CORPUS 35.1;
-           HP, "OpenVMS V8.4 New Features and Documentation Overview", 2.4: "The precise new maximum volume size is given by:
+           the volume. V8.4 mounts up to 4,261,348,350 blocks = 65534 x 255 x 255 and refuses more
+           (HP, "OpenVMS V8.4 New Features and Documentation Overview", 2.4: "The precise new maximum volume size is given by:
            (65534 * 255 * 255) blocks"). VAX V7.3 mounts 2,147,483,632 blocks (2^31 - 16) and refuses 2,147,483,664 with
-           %MOUNT-F-UNSUPPORTED; its limit between them was not searched (CORPUS 40.1). */
+           %MOUNT-F-UNSUPPORTED; its limit between them was not searched. */
         fprintf(stderr, "ods2_init: %llu blocks: OpenVMS Alpha V7.3-2 mounts a volume of at most 2,147,475,456 blocks and refuses a "
                 "bigger one (%%MOUNT-F-FILESTRUCT)%s; VAX V7.3 mounts 2,147,483,632 blocks and refuses 2,147,483,664 "
-                "(%%MOUNT-F-UNSUPPORTED; its limit between them is not searched, CORPUS 40.1)\n", (unsigned long long) opt.blocks,
+                "(%%MOUNT-F-UNSUPPORTED; its limit between them is not searched)\n", (unsigned long long) opt.blocks,
                 opt.blocks > 4261348350ULL ? "" : "; V8.4 mounts it (up to 4,261,348,350 blocks)");
         if (opt.blocks > 4261348350ULL) {
             fprintf(stderr, "ods2_init: V8.4 mounts at most 4,261,348,350 blocks (65534 x 255 x 255) and refuses a bigger volume "

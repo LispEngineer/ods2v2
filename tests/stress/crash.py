@@ -15,7 +15,7 @@ After each interruption:
   1. mount: ods2 must still open the volume (SHOW VOLUME) and the independent reader must read it;
   2. ods5check.py: the only errors allowed are leaks / half-done states (the ALLOWED patterns of tests/fault_inject.py);
   3. DATA: every file that existed before and is not the operation's own target has its size and md5 unchanged;
-  4. R7-1 (review 7): no cluster is mapped by both a header marked for delete and a live (listed) file;
+  4. R7-1: no cluster is mapped by both a header marked for delete and a live (listed) file;
   5. a COPY of a new file is then made; steps 2-4 again, and the new file must read back exactly.
 The outcome is classified: done (the operation's effect is complete), notdone (volume as before), partial
 (leak, dangling or half-done state, no data lost).  A pre-existing non-target file that changed or vanished is DATA LOSS.
@@ -32,7 +32,7 @@ import stress     # noqa: E402
 
 FAULT = os.environ.get('FAULT_ODS2', os.path.join(ROOT, 'ods2_fault'))
 UP2 = os.environ.get('CRASH_UP2') == '1'      # upstream's ods2 (ODS-2 only, no IMPORT/LINK/SYMLINK, own SET FILE/VERSION_LIMIT) built with tests/stress/fault_shim.c
-STARTER = os.environ.get('STARTER', os.path.expanduser('~/tmp/ods5-stress/work/up2/transfer.dsk'))
+STARTER = os.environ.get('STARTER', os.path.expanduser('~/tmp/stress/work/up2/transfer.dsk'))
 CHECKER = stress.CHECKER
 
 # errors that a half-done operation may leave (same list as tests/fault_inject.py): leaks and dangling states only
@@ -85,7 +85,7 @@ def checker_errors(img, label=''):
 
 
 def r71_violations(vol):
-    """review 7 R7-1: a cluster mapped by a header marked for delete AND by a live (listed) file"""
+    """a cluster mapped by a header marked for delete AND by a live (listed) file"""
     cl = vol.cluster
     live = {fid for fid in vol.files.values() if fid}
     live |= {fid for fid in vol.dirs.values()}
@@ -146,7 +146,7 @@ def build_base(seed, work):
 def build_base_up2(seed, work):
     """ODS-2 bases for upstream's ods2: 0 random ops + split phase, 1 fragmented, 2 split directory only, 3 nearly full, 4 starter volume"""
     kind = seed % 5
-    cfg = ['vms:phvs2-ods2v-20261108', 'vms:phvs2-ods2v-20261108', 'vms:asim6-ods2t6-20261108', 'vms:phvs2-ods2v-20261108', 'starter:' + STARTER][kind]
+    cfg = ['vms:vax73-ods2', 'vms:vax73-ods2', 'vms:alpha732-ods2', 'vms:vax73-ods2', 'starter:' + STARTER][kind]
     if kind in (0, 2, 4):
         h = stress.Harness(seed, 'up2', cfg, 0 if kind == 2 else 25, work, check_every=1000, big=False)
         h.run()                      # random ops (none for kind 2) then the split phase, verified at the end

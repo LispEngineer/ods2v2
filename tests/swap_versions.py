@@ -3,8 +3,8 @@
 """swap_versions.py IMAGE DIRFILENUMBER NAME [setver INDEX VERSION | rename NEWNAME] : reverses the order of the (version, file id) entries of the first directory record of NAME
 in the directory file DIRFILENUMBER (a record keeps a name's versions highest first; ods2v2 and VMS never write them in another order, a damaged volume or
 another tool can); with `setver INDEX VERSION` it instead sets the version word of the INDEX-th entry (0 first) of that record to VERSION (0, a number over
-32767, the number of another entry: the damage of review 49 S1); with `rename NEWNAME` it gives the record another name of the same length (a name then held in two
-records with another name between them: review 50 F1). Used by cli_purge_check.sh (review 48 F3, review 49 S1). Run from the project root; the image
+32767, the number of another entry: the damage); with `rename NEWNAME` it gives the record another name of the same length (a name then held in two
+records with another name between them). Used by cli_purge_check.sh. Run from the project root; the image
 must be writable."""
 import os
 import struct

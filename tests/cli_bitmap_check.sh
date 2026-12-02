@@ -4,7 +4,7 @@
 # cli_bitmap_check.sh - the storage bitmap of a write mount is read once and kept (LARGE_VOLUMES.md 3). Every allocation used
 # to read all of it: on a 2 TiB volume (4,294,901,760 blocks: the largest with 16-block clusters, ods2_init's minimum for more is 17) with 16-block clusters (a 32 MiB bitmap) each file created read 32 MiB, and 300 files
 # took 18 seconds (0.2 s now). The speed is judged against the same import into a small volume made in the same run (a
-# busy host slows both: review 27 T3), not by the clock alone. The placement of the blocks is checked too: a script of
+# busy host slows both), not by the clock alone. The placement of the blocks is checked too: a script of
 # 90 COPY and DELETE commands in one mount, and the same commands one process each, must leave every header with the same
 # retrieval pointers and the storage bitmap the same. Called by `make test`; run from the project root.
 

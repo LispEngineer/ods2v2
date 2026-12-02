@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""commaesc_check.py - an escaped comma in an ODS-5 file name is a character, not a list separator (found by ods5-rev2 in review 66: the real V8.4 battery runs a8-vmsinit-ods5t and
+"""commaesc_check.py - an escaped comma in an ODS-5 file name is a character, not a list separator (found by a reviewer in the real V8.4 battery runs a8-vmsinit-ods5t and
 ods5t6 hold CORPUS/NAMES/sp,c.txt, which the battery TYPEs as `TYPE [CORPUS.NAMES]sp^,c.txt`). Until now `TYPE [D]sp^,c.txt` was split by split_list (tools/ods2.c) at the ESCAPED comma:
 SEARCHFAIL for `[D]sp^`, then it typed `[D]c.txt` if that exists: the wrong file, with no error. A ^ escapes the character after it (^, a comma, ^^ a caret, ^[ a bracket), in the spec of
 every command that takes a list or splits a specification.

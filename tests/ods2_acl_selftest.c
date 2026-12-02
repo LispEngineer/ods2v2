@@ -84,12 +84,12 @@ int main(void)
     ngot = 0;
     check("an ACE longer than the area is reported damaged", ods2_acl_walk(h, visit, NULL) == 1 && strstr(got[0], "damaged"));
 
-    /* AXP1SYS (V8.4-2L2) DEFSTYLE.DDIF, an APPLICATION ACE with the HIDDEN flag: VMS with SECURITY printed
+    /* a VMS-made Alpha system disk (V8.4-2L2) DEFSTYLE.DDIF, an APPLICATION ACE with the HIDDEN flag: VMS with SECURITY printed
        (APPLICATION,SIZE=%D25,FLAGS=%X0E03,ACCESS=%X00010000,DATA=%X00140000,%X00010002,%X00000002,%X03010302,%X00000001) */
     {
         static const uint8_t app[25] = { 25, 7, 0x03, 0x0E, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x14, 0x00, 0x02, 0x00, 0x01, 0x00,
                                          0x02, 0x00, 0x00, 0x00, 0x02, 0x03, 0x01, 0x03, 0x01 };
-        ngot = 0; memset(h, 0, 512); h[0] = 40; h[1] = 100; h[2] = 242; h[3] = 255; memcpy(h + 484, app, sizeof(app)); /* ACL area at 484: as in the AXP1SYS header */
+        ngot = 0; memset(h, 0, 512); h[0] = 40; h[1] = 100; h[2] = 242; h[3] = 255; memcpy(h + 484, app, sizeof(app)); /* ACL area at 484: as in the a VMS-made Alpha system disk header */
         check("an APPLICATION ACE is shown as VMS prints it (SECURITY privilege)", ods2_acl_walk(h, visit, NULL) == 1 &&
               strcmp(got[0], "(APPLICATION,SIZE=%D25,FLAGS=%X0E03,ACCESS=%X00010000,DATA=%X00140000,%X00010002,%X00000002,%X03010302,%X00000001)") == 0);
     }
@@ -98,7 +98,7 @@ int main(void)
     ods2_acl_format_id(0x80010001u, id, sizeof(id)); check("unnamed general identifier in hex", strcmp(id, "%X80010001") == 0);
 
 
-    /* batch m3 (VMS V8.4-2L2, ACLS.LOG): the bytes of the ACEs SET ACL made and VMS's own text */
+    /* VMS V8.4-2L2: the bytes of the ACEs SET ACL made and VMS's own text */
     {
         struct { const char *name; uint8_t b[32]; size_t n; const char *vms; } t[] = {
             { "INTERACTIVE", {0x0c,1,0,0, 1,0,0,0, 3,0,0,0x80}, 12, "(IDENTIFIER=INTERACTIVE,ACCESS=READ)" },
@@ -131,7 +131,7 @@ int main(void)
         }
     }
 
-    /* the largest identifier ACE (size 252: 61 identifiers; review 4 found a stack overflow from 18 on) */
+    /* the largest identifier ACE (size 252: 61 identifiers found a stack overflow from 18 on) */
     {
         uint8_t big[252];
         char want[1400];

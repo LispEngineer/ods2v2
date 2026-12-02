@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""path_refuse_check.py - a directory spelling that does not fit a fixed buffer is refused, never cut; EXPORT reads "no version" as the highest (review 79 A1, A2, A3).
+"""path_refuse_check.py - a directory spelling that does not fit a fixed buffer is refused, never cut; EXPORT reads "no version" as the highest (A2, A3).
 
 A1  PURGE over a tree copied the walk's directory spelling into a fixed 2,048-byte buffer, cut it, and looked the cut spelling up again: with two directories whose spellings are the same up to the
     2,047th character, a version in the wrong directory was deleted ("[..K.<35 T>]F.TXT;1 deleted" while the 40-T directory kept ;3 and ;2). SET FILE/VERSION_LIMIT kept the last directory the same
@@ -9,7 +9,7 @@ A2  a relative path under a long default directory (SET DEFAULT) was joined into
 A3  EXPORT with no version typed exported every version to one host name (with /OVERWRITE the OLDEST one stayed); no version means the highest, as for COPY and TYPE (README: ";0 / no version
     mean the highest").
 The long tree is made by IMPORT (ODS-5: ten directories of 200 characters, K, and under K directories of 35, 36, 40 and 37 ("T*35-A") characters; the 40-character directory's F.TXT has three versions, made by
-IMPORT/NEW_VERSION of three host names that fold to one). Review 80 added the boundary and the shape that made the version-limit walk skip a directory: a directory of exactly 2,048
+IMPORT/NEW_VERSION of three host names that fold to one). added the boundary and the shape that made the version-limit walk skip a directory: a directory of exactly 2,048
 characters (T*36, two versions), one of 2,049 that sorts BEFORE the one of 2,047 and cuts to it (T*35-A: "-" sorts before the "." of ".DIR"), and an F.TXT in [000000] that must survive a command
 that acts in the master directory when it should have refused. Run from the project root (./ods2, ./ods2_init built)."""
 import hashlib
@@ -162,10 +162,10 @@ def main():
 def a1_a2(work, ext):
     root0, names = long_tree(work, '0', ext)
     img = mkvol(work, 5, 'long5%s.img' % ('x' if ext else ''), '65536')
-    tagx = ' [review 80 tree]' if ext else ''
+    tagx = ' [tree]' if ext else ''
     nent, nrec = (7, 5) if ext else (3, 2)
     rc, out0 = script(img, ['IMPORT/NEW_VERSION %s [000000]' % root0], work)
-    # the T40 directory exists and is empty: its default version limit becomes 2, so a name made in it takes the limit 2 (CORPUS 77: a new name takes the directory's default)
+    # the T40 directory exists and is empty: its default version limit becomes 2, so a name made in it takes the limit 2 (a new name takes the directory's default)
     set_default_limit(img, '[%s.K]' % '.'.join(names), 'T' * 40, 2)
     if ext:
         set_default_limit(img, '[%s.K]' % '.'.join(names), 'T' * 36, 2)         # T36 ends with ;2 and ;3 too, so that PURGE with the cut spelling would NOT be stopped by the "same version number twice" safety
@@ -179,7 +179,7 @@ def a1_a2(work, ext):
     # where the files are, as the walk spells them
     rc, out = script(img, ['DIR [000000...]F.TXT;*'], work)
     nfiles = len(re.findall(r'(?mi)^F\.TXT\s*;\d+', out))
-    check('setup%s: %d entries of F.TXT (T35 one, T40 two; with the review 80 tree also the master directory one, T35-A one, T36 two), found by DIR [000000...]' % (tagx, nent), nfiles == nent, out[-600:])
+    check('setup%s: %d entries of F.TXT (T35 one, T40 two; with the tree also the master directory one, T35-A one, T36 two), found by DIR [000000...]' % (tagx, nent), nfiles == nent, out[-600:])
     # ---- A1: PURGE over the tree
     shutil.copyfile(img, img + '.a1')
     rc, out = script(img + '.a1', ['PURGE/LOG [000000...]F.TXT'], work)
@@ -195,9 +195,9 @@ def a1_a2(work, ext):
     check('A1: the highest version of the T40 file is still there (PURGE refused its spelling or purged it in its own directory, never another directory)', v40 == ['3', '2'], (v40, out[-500:]))
     if ext:
         refused = [ln for ln in out.split('\n') if 'PATHLEN' in ln]
-        check('A1 (review 80 R3): PURGE says which directory it refused, once per name: 3 PATHLEN lines (T35-A, T36, T40), the whole spelling in the FILNOTPUR line before each',
+        check('A1: PURGE says which directory it refused, once per name: 3 PATHLEN lines (T35-A, T36, T40), the whole spelling in the FILNOTPUR line before each',
               len(refused) == 3 and all(('K.' + 'T' * n) in out for n in (36, 40)) and sum(1 for ln in out.split('\n') if 'FILNOTPUR' in ln and ']F.TXT' in ln.upper()) == 3, (refused, out[-900:]))
-        check('A1 (review 80 R1): both versions of the T36 file (the spelling is exactly 2,048 characters) are still there: ["3", "2"], and the T35 file too', v36 == ['3', '2'] and v35 == ['1'], (v36, out[-500:]))
+        check('A1: both versions of the T36 file (the spelling is exactly 2,048 characters) are still there: ["3", "2"], and the T35 file too', v36 == ['3', '2'] and v35 == ['1'], (v36, out[-500:]))
         check('A1: the only versions of the T35-A file and of the master directory F.TXT are still there', v35a == ['1'] and vroot == ['1'], (v35a, vroot))
     # the exact oracle: the T35 file's content is still readable (the relative spelling fits: 2,047 characters) and the volume is consistent
     dflt = deep_default(names)
@@ -210,9 +210,9 @@ def a1_a2(work, ext):
     shutil.copyfile(img, img + '.a1b')
     rc, out = script(img + '.a1b', ['SET FILE/VERSION_LIMIT=3 [000000...]F.TXT'], work)
     if ext:
-        check('A1 (review 80 R2): SET FILE/VERSION_LIMIT=3 [000000...]F.TXT changes the records of ALL five directories (master, T35-A, T35, T36, T40: T35-A sorts first and its cut spelling is the T35 one): 5 directory records changed to 3',
+        check('A1: SET FILE/VERSION_LIMIT=3 [000000...]F.TXT changes the records of ALL five directories (master, T35-A, T35, T36, T40: T35-A sorts first and its cut spelling is the T35 one): 5 directory records changed to 3',
               '5 directory records changed to version limit 3' in out, out[-300:])
-        check('A1 (review 80 R6): ... and says 5 names looked at (not 7: a directory whose spelling does not fit is counted per name, not per version)', '5 names looked at' in out, out[-300:])
+        check('A1: ... and says 5 names looked at (not 7: a directory whose spelling does not fit is counted per name, not per version)', '5 names looked at' in out, out[-300:])
     else:
         check('A1: SET FILE/VERSION_LIMIT=3 [000000...]F.TXT changes the record of the T35 directory AND the record of the T40 directory (the T40 name took the directory default 2): 2 directory records changed to 3',
               '2 directory records changed to version limit 3' in out, out[-300:])
@@ -226,7 +226,7 @@ def a1_a2(work, ext):
     check('A2: TYPE [.K.<40 T>]F.TXT: refused (the joined path is 2,052 characters), nothing printed from the T35 file, exit 1', rc == 1 and 'only-copy-in-T35' not in out and 'PATHLEN' in out, (rc, out[-500:]))
     if ext:
         rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, 'TYPE %s' % tgt36], work)
-        check('A2 (review 80 R1): TYPE [.K.<36 T>]F.TXT: refused (the joined path is exactly 2,048 characters), nothing printed, exit 1', rc == 1 and 'T35' not in out and 'T36' not in out and 'master' not in out and 'PATHLEN' in out, (rc, out[-500:]))
+        check('A2: TYPE [.K.<36 T>]F.TXT: refused (the joined path is exactly 2,048 characters), nothing printed, exit 1', rc == 1 and 'T35' not in out and 'T36' not in out and 'master' not in out and 'PATHLEN' in out, (rc, out[-500:]))
     shutil.copyfile(img, img + '.a2d')
     rc, out = script(img + '.a2d', ['SET DEFAULT %s' % dflt, 'DELETE %s' % tgt40], work)
     rc2, lst = script(img + '.a2d', ['DIR [000000...]F.TXT;*'], work)
@@ -235,17 +235,17 @@ def a1_a2(work, ext):
         shutil.copyfile(img, img + '.a2e')
         rc, out = script(img + '.a2e', ['SET DEFAULT %s' % dflt, 'DELETE %s' % tgt36], work)
         rc2, lst = script(img + '.a2e', ['DIR [000000...]F.TXT;*'], work)
-        check('A2 (review 80 R1, R5): DELETE [.K.<36 T>]F.TXT: refused, still seven entries (nothing deleted in T35 or in [000000]), exit 1', rc == 1 and len(re.findall(r'(?mi)^F\.TXT\s*;\d+', lst)) == nent and 'PATHLEN' in out, (rc, out[-400:]))
+        check('A2 (R5): DELETE [.K.<36 T>]F.TXT: refused, still seven entries (nothing deleted in T35 or in [000000]), exit 1', rc == 1 and len(re.findall(r'(?mi)^F\.TXT\s*;\d+', lst)) == nent and 'PATHLEN' in out, (rc, out[-400:]))
     shutil.copyfile(img, img + '.a2c')
     rc, out = script(img + '.a2c', ['SET DEFAULT %s' % dflt, 'COPY %s [.K.%s]NEW.TXT' % (host, 'T' * 40)], work)
     rc2, lst = script(img + '.a2c', ['DIR [000000...]NEW.TXT;*'], work)
     if ext:
-        # review 80 R4: one refusal is one PATHLEN line, and no "error searching for" with an empty spec (the directory was refused, not searched)
+        # one refusal is one PATHLEN line, and no "error searching for" with an empty spec (the directory was refused, not searched)
         for what, cmd in (('TYPE with a wildcard', 'TYPE [.K.%s]*.TXT' % ('T' * 40)), ('PURGE', 'PURGE [.K.%s]F.TXT' % ('T' * 40)), ('SET FILE/PROTECTION', 'SET FILE/PROTECTION=(W:R) [.K.%s]F.TXT' % ('T' * 40)),
                           ('SET FILE/OWNER_UIC', 'SET FILE/OWNER_UIC=[1,4] [.K.%s]F.TXT' % ('T' * 40))):
             elems = 1
             rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, cmd], work)
-            check('A2 (review 80 R4): %s of a path that does not fit: %d PATHLEN line%s, no SEARCHFAIL, no "no files purged", exit 1' % (what, elems, '' if elems == 1 else 's'),
+            check('A2: %s of a path that does not fit: %d PATHLEN line%s, no SEARCHFAIL, no "no files purged", exit 1' % (what, elems, '' if elems == 1 else 's'),
                   rc == 1 and out.count('PATHLEN') == elems and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-500:]))
     check('A2: COPY into [.K.<40 T>]: refused, NEW.TXT is in no directory, exit 1', rc == 1 and 'NOFILES' in lst and 'PATHLEN' in out, (rc, out[-400:], lst[-200:]))
     check('A2: the refused commands changed nothing: the image is byte for byte the one before DELETE/COPY (TYPE never writes)', sha(img + '.a2d') == before and sha(img + '.a2c') == before)

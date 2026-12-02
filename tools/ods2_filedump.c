@@ -2,7 +2,7 @@
  * MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
  *
  * ods2_filedump.c - every file of a disk image, by file header, as ods2v2 reads it: for comparison with another
- * system's listing of the same volume (tests/axp1_compare.py). One record per valid primary header, in file
+ * system's listing of the same volume (tests/vms_tree_compare.py). One record per valid primary header, in file
  * number order, on stdout:
  *
  *   F <number> <seq> <level> <filechar hex> <rtype> <rattrib> <rsize> <maxrec> <vfcsize> <hiblk> <efblk>

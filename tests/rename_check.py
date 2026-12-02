@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""rename_check.py - RENAME within one directory (PLAN_WRITE_OPS item 5, step 1), against what OpenVMS does (CORPUS 65, ods5-vms3's RENCASE.COM cases a1 to a3, d1, d3, f1 to f5, g1,
+"""rename_check.py - RENAME within one directory (PLAN_WRITE_OPS item 5, step 1), against what OpenVMS does (the RENCASE.COM cases a1 to a3, d1, d3, f1 to f5, g1,
 g2, h3: V8.4 ODS-2, ODS-5 and ODS-5 HARDLINKS, VAX V7.3 ODS-2, identical in the compared fields). Written BEFORE the code: ods2 has no RENAME yet, so every check fails on the base.
 
 For each volume kind (ODS-2, ODS-5, ODS-5 with HARDLINKS) a tree is made and the commands of the cases are run on a copy of it. The header of the renamed file is read from the image by
 an independent reader (ods5check's volume reader, via tests/ext_headers.py) before and after, and compared byte by byte: ONLY the name area (and the name length at ODS-5),
 the revision number, the date field the level changes and the checksum may differ; every other byte (file ID, owner, protection, creation date, map, end of file, highest block written,
-back link, link count, ACL ...) must be the same (65.1). The date field: ODS-2: the revision date is set to the time of the RENAME; ODS-5: the revision date is NOT changed, the last
-attribute change date is (65.1). The revision number is +1. The checksum is right. The directory lists the new name and not the old one; the data still reads back.
+back link, link count, ACL ...) must be the same. The date field: ODS-2: the revision date is set to the time of the RENAME; ODS-5: the revision date is NOT changed, the last
+attribute change date is. The revision number is +1. The checksum is right. The directory lists the new name and not the old one; the data still reads back.
 
   a1 a2 a3  a new name, a new type, a new version (B.DAT;1 -> B.DAT;5: the version is part of the stored name), in one directory
-  d1        the target name exists (T.TXT;1 ;2 ;3): the file becomes T.TXT;4 and the other versions' headers are untouched (65.2)
+  d1        the target name exists (T.TXT;1 ;2 ;3): the file becomes T.TXT;4 and the other versions' headers are untouched
   d3        an explicit version that exists: refused with -RMS-E-ENT / -SYSTEM-W-DUPFILENAME; the directory is unchanged. VMS also bumps the SOURCE header (revision +1, date): ods2v2 does
             NOT copy that (the decision of 23-NOV-2026, an intended difference: the whole image is byte for byte the same)
   f1 f2 f3  ODS-5 names: a case-only rename (abc.txt -> ABC.txt) stores the new case; a name with a space (ISL-1) and with a euro sign (UCS-2, the length in bytes) keep their name type
-  g1 g2     an alias entry (LINK): renaming the alias changes ONLY the directory entry (the header is byte for byte the same, 65.5); renaming the primary entry changes the header's name,
+  g1 g2     an alias entry (LINK): renaming the alias changes ONLY the directory entry (the header is byte for byte the same); renaming the primary entry changes the header's name,
             revision and date, and the alias entry stays as it was
   f4 f5     the same on an ODS-5 HARDLINKS volume, with the link count 2 unchanged
   h3        a read-only image: refused (READONLY), nothing changed
@@ -152,23 +152,23 @@ def build(work, level, hl, link, noprimary=False):
         cmds.append('CREATE/DIRECTORY [N]')
     files = [('[X]A.TXT', 'content of A'), ('[X2]M.TXT', 'content of M'), ('[X2]M2.TXT', 'content of M2'),
              ('[X2]T.TXT', 'T version 1'), ('[X2]T.TXT', 'T version 2'), ('[X2]T.TXT', 'T version 3'), ('[X2]FILE.TXT', 'content of FILE'), ('[X2]H3.TXT', 'content of H3'),
-             # CORPUS 66 groups K and L
+             # groups K and L
              ('[K]P1.TXT', 'P1'), ('[K]P2.TXT', 'P2'), ('[X]C.TXT', 'content of C'), ('[X]C2.TXT', 'content of C2'), ('[K]F3.TXT', 'F3'), ('[K]A6.TXT', 'A6'), ('[K]S7.TXT', 'S7'), ('[K]Q5.TXT', 'Q5'), ('[K]T.TXT', 'K T1'), ('[K]T.TXT', 'K T2'), ('[K]T.TXT', 'K T3'),
              ('[K]L.TXT', 'L1'), ('[K]L.TXT', 'L2'), ('[K]L.TXT', 'L3'), ('[K]N8.TXT', 'N8'),
              ('[L]M.TXT;5', 'M v5'), ('[L]T.TXT', 'L T1'), ('[L]T.TXT', 'L T2'), ('[L]T.TXT', 'L T3'), ('[L]U.TXT;5', 'U v5'), ('[L]F5.TXT', 'F5'),
              ('[VL]A.TXT', 'A1'), ('[VL]A.TXT', 'A2'), ('[VL]A.TXT', 'A3'), ('[VL]A.TXT', 'A4'), ('[VL]A.TXT', 'A5'), ('[VL]D.TXT', 'D1'),
              ('[VL]C.TXT', 'C1'), ('[VL]C.TXT', 'C2'), ('[VL]C.TXT', 'C3'), ('[VL]C.TXT', 'C4'), ('[VL]E.TXT', 'E1')]
-    for v in (1, 2, 3):                                       # CORPUS 67.4: three versions each; B5 and B6 get a FILE limit of 2 after the three exist, [ML] names the limit 3
+    for v in (1, 2, 3):                                       # three versions each; B5 and B6 get a FILE limit of 2 after the three exist, [ML] names the limit 3
         files += [('[M]B1.TXT', 'B1 v%d' % v), ('[M]B2.TXT', 'B2 v%d' % v), ('[ML]B3.TXT', 'B3 v%d' % v), ('[ML]B4.TXT', 'B4 v%d' % v), ('[M]B5.TXT', 'B5 v%d' % v), ('[M]B6.TXT', 'B6 v%d' % v),
                   ('[ML]B7.TXT', 'B7 v%d' % v)]
     files.append(('[ML]X7.TXT', 'X7 v1'))
-    if level == 5:                                           # CORPUS 67.5: names of 60 and 140 characters, and short ones
+    if level == 5:                                           # names of 60 and 140 characters, and short ones
         files += [('[N]' + T.L60, 'long name 60'), ('[N]SHORT2.TXT', 'short name'), ('[N]' + T.L140, 'long name 140'), ('[N]SHORT4.TXT', 'short name')]
     if level == 5:
         files += [('[X2]abc.txt', 'lower case'), ('[X2]sp^_ace.txt', 'a name with a space'), ('[X2]eur^U20ACo.txt', 'a name with a euro sign')]
     for i, (dst, text) in enumerate(files):
         cmds.append('COPY %s %s' % (put('f%d.txt' % i, text + '\n'), dst))
-    # the lowest versions go, the limit is the entry's own (66.1): K L.TXT ;1-3 limit 3 (as VMS), VL A.TXT ;3-5 limit 3, VL C.TXT ;3-4 limit 2
+    # the lowest versions go, the limit is the entry's own: K L.TXT ;1-3 limit 3 (as VMS), VL A.TXT ;3-5 limit 3, VL C.TXT ;3-4 limit 2
     cmds += ['DELETE [K]T.TXT;2', 'DELETE [VL]A.TXT;1', 'DELETE [VL]A.TXT;2', 'DELETE [VL]C.TXT;1', 'DELETE [VL]C.TXT;2',
              'SET FILE/VERSION_LIMIT=3 [K]L.TXT;3', 'SET FILE/VERSION_LIMIT=3 [VL]A.TXT;5', 'SET FILE/VERSION_LIMIT=2 [VL]C.TXT;4',
              'SET FILE/VERSION_LIMIT=2 [M]B5.TXT', 'SET FILE/VERSION_LIMIT=2 [M]B6.TXT', 'SET FILE/VERSION_LIMIT=3 [ML]B3.TXT', 'SET FILE/VERSION_LIMIT=3 [ML]B4.TXT', 'SET FILE/VERSION_LIMIT=3 [ML]B7.TXT']
@@ -252,7 +252,7 @@ def run_case(cid, t, kind, level, hl, kname, base, work, start=None):
             mp0, mp1 = t['mpoffset']
             mb = before[58] * 2
             ident = before[0] * 2
-            check('%s: MPOFFSET goes %d to %d words (a longer name moves the map up, a shorter one leaves it: CORPUS 67.5)' % (tag, mp0, mp1), (mp0, mp1), (before[1], after[1]))
+            check('%s: MPOFFSET goes %d to %d words (a longer name moves the map up, a shorter one leaves it)' % (tag, mp0, mp1), (mp0, mp1), (before[1], after[1]))
             check('%s: the map area (%d bytes) is intact, at its new place' % (tag, mb), bytes(before[mp0 * 2:mp0 * 2 + mb]), bytes(after[mp1 * 2:mp1 * 2 + mb]))
             nl = fa['namelen']
             check('%s: nothing is left after the name in the ident area (%d bytes of slack, all zero)' % (tag, mp1 * 2 - ident - 76 - nl), True, not any(after[ident + 76 + nl:mp1 * 2]))
@@ -301,7 +301,7 @@ def hiblk(img, num):
 
 
 def full_volume(work, level):
-    """a full volume (review 65): a directory whose next insert must grow it, and no free block: the RENAME that needs the growth is refused and the image is byte for byte the same"""
+    """a full volume: a directory whose next insert must grow it, and no free block: the RENAME that needs the growth is refused and the image is byte for byte the same"""
     tag = 'ODS-%d full volume' % level
     img = os.path.join(work, 'full%d.img' % level)
     rc, out = run([INIT, img, '8192', '--structure=%d' % level, '--label=FULL'])
@@ -348,7 +348,7 @@ def full_volume(work, level):
 
 def ext_headers_case(work, level):
     """a file in a primary header and three extension headers (tests/setfile_ext_check.py's volume): RENAME changes the primary header only; the extension headers keep every byte, the old name in them
-    included (CORPUS 66.2: VMS leaves them so; ods2v2 writes the first 20 bytes of the name into them at ODS-2 since follow-up d, and a RENAME does not rewrite them)"""
+    included (VMS leaves them so; ods2v2 writes the first 20 bytes of the name into them at ODS-2 since follow-up d, and a RENAME does not rewrite them)"""
     import setfile_ext_check
     tag = 'ODS-%d file with extension headers' % level
     img = setfile_ext_check.build(level, work)
@@ -362,18 +362,18 @@ def ext_headers_case(work, level):
         check('%s: the primary header changed only in its name, revision, date and checksum' % tag, [], other_bytes_same(before[0][1], after[0][1], level))
         check('%s: and its name is A2.DAT;1' % tag, 'A2.DAT;1', fields(after[0][1], level)['name'])
     check('%s: the checker finds nothing wrong' % tag, [], checker_errors(img))
-    # CORPUS 73 (V8.4 and VAX, ODS-2 and ODS-5, also an ACL extension header of 48 ACEs): VMS's RENAME changes the PRIMARY header only; an extension header keeps its checksum, the old name in its ident area
+    # (V8.4 and VAX, ODS-2 and ODS-5, also an ACL extension header of 48 ACEs): VMS's RENAME changes the PRIMARY header only; an extension header keeps its checksum, the old name in its ident area
     # (ODS-2) and its back link. ods5check must not say anything about that difference: no warning, no info line either, in -v mode
     rc, out = run(['python3', '-I', 'tests/ods5check.py', '-v', img])
     ext_old = [E.chain(img, '[F]A2.DAT')[i][1] for i in range(1, len(after))] if len(before) == len(after) else []
-    check('%s: CORPUS 73: ods5check -v says nothing (no ERROR, WARN or info) about extension headers that keep the old name' % tag, [], [ln for ln in out.splitlines() if ln.startswith(('ERROR', 'WARN', 'info')) and 'link count' not in ln])
+    check('%s: ods5check -v says nothing (no ERROR, WARN or info) about extension headers that keep the old name' % tag, [], [ln for ln in out.splitlines() if ln.startswith(('ERROR', 'WARN', 'info')) and 'link count' not in ln])
     if level == 2 and len(before) == len(after):
-        check('%s: CORPUS 73: the extension headers still hold the OLD name (A.DAT) while the primary holds A2.DAT;1' % tag, (True, True),
+        check('%s: the extension headers still hold the OLD name (A.DAT) while the primary holds A2.DAT;1' % tag, (True, True),
               (all(h[h[0] * 2:h[0] * 2 + 20].rstrip(b' \0').startswith(b'A.DAT') for h in ext_old) if ext_old else False, fields(after[0][1], level)['name'] == 'A2.DAT;1'))
 
 
 def review67_cases(work, level):
-    """review 67: F1 a name held by a directory or a reserved name, F2 another version of the same name under a version limit, F3 an ODS-5 name that needs another ident area, S3 and N2 the words"""
+    """F1 a name held by a directory or a reserved name, F2 another version of the same name under a version limit, F3 an ODS-5 name that needs another ident area, S3 and N2 the words"""
     kind = 'ODS-%d' % level
     img = os.path.join(work, 'r67_%d.img' % level)
     assert run([INIT, img, '8192', '--structure=%d' % level, '--label=R67'])[0] == 0
@@ -400,9 +400,9 @@ def review67_cases(work, level):
     case('F1', 'RENAME [D]A.TXT [D]SUB.DIR', 'a directory of this name exists')
     case('F1', 'RENAME [000000]M.TXT [000000]INDEXF.SYS', 'reserved')
     case('F1', 'RENAME [000000]M.TXT [000000]BITMAP.SYS', 'reserved')
-    # F2 is measured now (CORPUS 67.4: the m cases of the table): another version of the same name prunes nothing while the count is within the limit, and the lowest after the rename when
-    # the file's limit is below the count. F3 is measured (67.5: the n cases): a longer name moves the map up, a shorter one leaves MPOFFSET and zero-fills the ident area.
-    # An ODS-5 name of an ODD number of bytes over 44 (the area is rounded up to an even size, review 67 recheck): same length, case only, one byte longer, two bytes longer
+    # F2 is measured now (the m cases of the table): another version of the same name prunes nothing while the count is within the limit, and the lowest after the rename when
+    # the file's limit is below the count. F3 is measured (the n cases): a longer name moves the map up, a shorter one leaves MPOFFSET and zero-fills the ident area.
+    # An ODS-5 name of an ODD number of bytes over 44 (the area is rounded up to an even size): same length, case only, one byte longer, two bytes longer
     if level == 5:
         odd = 'O' * 43 + '.TXT'                    # 47 characters, 49 bytes with ;1: an area of 126
         shutil.copyfile(base, img)
@@ -424,7 +424,7 @@ def review67_cases(work, level):
         h0 = sha(eimg)
         rc, out = ods2(eimg, 'RENAME [F]A.DAT [F]%s' % ('Z' * 60 + '.DAT'))
         check('%s: a rename to a name that needs the map to move, with no room above it (the primary header\'s map is full), is refused and the image is unchanged' % kind, (True, h0), ('map' in out and '%ODS2-E' in out, sha(eimg)))
-    # H1 (review 66 F1) in the one function for COPY and RENAME: see tests/versorder_check.py
+    # H1 in the one function for COPY and RENAME: see tests/versorder_check.py
     # S3: a target entry that already names the file (a LINK, not an interrupted RENAME): said as it is
     shutil.copyfile(base, img)
     rc, out = ods2(img, 'RENAME [D]AL0.TXT [D]AL.TXT')
@@ -437,8 +437,8 @@ def review67_cases(work, level):
 
 
 def header_first_states(work, level, hl):
-    """the order proposal (review 67 recheck): HEADER FIRST. After the first write the header names the new name and the directory has the old entry only. In that state ods2v2's DELETE of the old name
-    removes the ENTRY only (VMS: an alias; the file stays allocated in no directory, CORPUS 69), RENAME to a third name leaves the header alone, and the same RENAME run again finishes it; ods5check says
+    """the order proposal: HEADER FIRST. After the first write the header names the new name and the directory has the old entry only. In that state ods2v2's DELETE of the old name
+    removes the ENTRY only (VMS: an alias; the file stays allocated in no directory), RENAME to a third name leaves the header alone, and the same RENAME run again finishes it; ods5check says
     exactly one warning (the header name differs from its directory entry). On a HARDLINKS volume the link count was raised in the same write, so a DELETE in that state removes the entry and the
     file stays (the known leak of the README: a lost file for the checker)."""
     kind = 'ODS-%d%s' % (level, ' HARDLINKS' if hl else '')
@@ -465,7 +465,7 @@ def header_first_states(work, level, hl):
     check('%s: ods5check says exactly one warning, the header name that differs from its entry' % kind, (1, True), (len(warns), bool(warns) and "header name 'Q.TXT;1' differs from its directory entry" in warns[0]))
     free0 = int(re.search(r'Free blocks:\s+(\d+)', ods2(img, 'SHOW VOLUME')[1]).group(1))
     h0 = fields(h, level)
-    # CORPUS 69 (V8.4 both levels, VAX V7.3): VMS reads that entry as an ALIAS (the header names Q1, not P1). DELETE P removes the ENTRY only: the file stays allocated in no directory (ANALYZE: LOSTHEADER;
+    # (V8.4 both levels, VAX V7.3): VMS reads that entry as an ALIAS (the header names Q1, not P1). DELETE P removes the ENTRY only: the file stays allocated in no directory (ANALYZE: LOSTHEADER;
     # /REPAIR puts it in SYSLOST); ods2v2 says so (not a plain "deleted") and ods5check reports the lost file
     rc, out = ods2(img, 'DELETE [D]P.TXT')
     free1 = int(re.search(r'Free blocks:\s+(\d+)', ods2(img, 'SHOW VOLUME')[1]).group(1))
@@ -540,7 +540,7 @@ def g1_aliases(work, level, hl):
     assert ods2(img, 'LINK [D]X.TXT [D]P.TXT')[0] == 0
     rc, out = ods2(img, 'COPY %s [D]P.TXT' % src)
     check('%s: COPY over the version limit drops P.TXT;1 as an entry only: X.TXT still enters the file' % kind, (['P.TXT;2', 'X.TXT;1'], True), (listing(img, '[D]'), alive(img, 'X.TXT')))
-    # the same rule with NO second entry (VMS, CORPUS 69: the entry is an alias, its file is in no directory afterwards): PURGE and the version limit take the entry out and leave the file allocated
+    # the same rule with NO second entry (VMS: the entry is an alias, its file is in no directory afterwards): PURGE and the version limit take the entry out and leave the file allocated
     img = state(('COPY %s [D]P.TXT' % src,), link=False)
     free0b = int(re.search(r'Free blocks:\s+(\d+)', ods2(img, 'SHOW VOLUME')[1]).group(1))
     rc, out = ods2(img, 'PURGE [D]P.TXT')
@@ -569,7 +569,7 @@ def backlink_num(h):
 
 
 def move_cases(work, level, hl):
-    """RENAME step 2 (review 67 / orch 21:47): a file into ANOTHER directory (CORPUS 65.1 b1 b2, 65.2, 65.5, 66.1, 66.2 k2, 68.3): the header's back link changes (and the name if it changes), revision +1, the
+    """RENAME step 2 : a file into ANOTHER directory: the header's back link changes (and the name if it changes), revision +1, the
     date; the directories' own headers are not touched; the other versions, the other entries, the bystanders of both directories stay; an alias entry moves with its header untouched."""
     kind = 'ODS-%d%s' % (level, ' HARDLINKS' if hl else '')
     img = os.path.join(work, 'mv_%d%s.img' % (level, 'h' if hl else ''))
@@ -626,7 +626,7 @@ def move_cases(work, level, hl):
             return im, out
         fb, fa = fields(before, level), fields(after, level)
         if header_same:
-            check('%s: an alias entry moved: the header is byte for byte the same (CORPUS 66.2 k2)' % tag, before, after)
+            check('%s: an alias entry moved: the header is byte for byte the same (k2)' % tag, before, after)
         else:
             check('%s: the stored name is %s' % (tag, new_name_expect), new_name_expect, fa['name'])
             check('%s: revision number +%d' % (tag, rev), fb['revision'] + rev, fa['revision'])
@@ -639,7 +639,7 @@ def move_cases(work, level, hl):
                 check('%s: ODS-5: the last attribute change date is set, the revision date is not changed' % tag, (True, True, fb['revdate']), (fa['attdate'] > fb['attdate'], abs(fa['attdate'] - vms_now()) < 864000000000, fa['revdate']))
         if hl:
             check('%s: the link count is as it was (%d)' % (tag, fb['linkcount']), fb['linkcount'], fa['linkcount'])
-        check('%s: the directories own headers are not touched (CORPUS 65.1)' % tag, (xdir0, ydir0), (hdr(im, '[000000]X.DIR;1'), hdr(im, '[000000]Y.DIR;1')))
+        check('%s: the directories own headers are not touched' % tag, (xdir0, ydir0), (hdr(im, '[000000]X.DIR;1'), hdr(im, '[000000]Y.DIR;1')))
         check('%s: the bystanders of both directories keep their headers' % tag, by, {s: hdr(im, s) for s in by})
         check('%s: the checker finds nothing wrong' % tag, [], [e for e in checker_errors(im) if tag == 'ma' or 'back link 0 is not a directory' not in e])      # (the base keeps R.TXT with back link 0 until it is moved)
         return im, out
@@ -656,7 +656,7 @@ def move_cases(work, level, hl):
     check('mb1 %s: DELETE [Y]C.TXT deletes the file (blocks come back, no error from the checker)' % kind, (True, []), (free_blocks(im) > f0, [e for e in checker_errors(im) if 'back link 0 is not' not in e]))
     # b2: moved and renamed at once
     moved('mb2', 'RENAME [X]C2.TXT [Y]C3.TXT', '[X]C2.TXT;1', '[Y]C3.TXT;1', 'C3.TXT;1', 1, ynum)
-    # the target name exists: the next version in the TARGET directory (CORPUS 65.2)
+    # the target name exists: the next version in the TARGET directory
     im, out = moved('mb3', 'RENAME [X]M.TXT [Y]T.TXT', '[X]M.TXT;1', '[Y]T.TXT;4', 'T.TXT;4', 1, ynum)
     check('mb3 %s: [Y]T.TXT keeps its three versions and gains ;4' % kind, ['T.TXT;1', 'T.TXT;2', 'T.TXT;3', 'T.TXT;4'], [x for x in listing(im, '[Y]') if x.startswith('T.TXT')])
     # an explicit version that exists in the target: refused, the volume unchanged (VMS bumps the source header: ods2v2 does not, an intended difference)
@@ -665,13 +665,13 @@ def move_cases(work, level, hl):
     rc, out = ods2(im, 'RENAME [X]M2.TXT [Y]T.TXT;2')
     check('mb4 %s: an explicit version that exists in the target directory is refused (DUPFILENAME) and the image is unchanged' % kind, (True, h0), ('DUPFILENAME' in out, sha(im)))
     moved('mb5', 'RENAME [X]N.TXT [Y]N.TXT;7', '[X]N.TXT;1', '[Y]N.TXT;7', 'N.TXT;7', 1, ynum)
-    # the version limit of the target name (CORPUS 66.1: the lowest goes)
+    # the version limit of the target name (the lowest goes)
     im, out = moved('mb6', 'RENAME [X]V.TXT [Y]L.TXT', '[X]V.TXT;1', '[Y]L.TXT;4', 'L.TXT;4', 1, ynum)
     check('mb6 %s: the target name limit of 3 removes its lowest version: [Y]L.TXT is ;2 ;3 ;4' % kind, ['L.TXT;2', 'L.TXT;3', 'L.TXT;4'], [x for x in listing(im, '[Y]') if x.startswith('L.TXT')])
     ims = im
     assert ods2(ims, 'COPY %s [Y]L.TXT' % put('one more L'))[0] == 0
-    check('mb6 %s: the moved file carries the target name\'s limit (CORPUS 70): one more version of [Y]L.TXT still leaves three' % kind, ['L.TXT;3', 'L.TXT;4', 'L.TXT;5'], [x for x in listing(ims, '[Y]') if x.startswith('L.TXT')])
-    # an alias entry (here in the primary's own directory): the entry moves, the header is untouched (CORPUS 66.2 k2)
+    check('mb6 %s: the moved file carries the target name\'s limit: one more version of [Y]L.TXT still leaves three' % kind, ['L.TXT;3', 'L.TXT;4', 'L.TXT;5'], [x for x in listing(ims, '[Y]') if x.startswith('L.TXT')])
+    # an alias entry (here in the primary's own directory): the entry moves, the header is untouched (k2)
     im, out = moved('mk2', 'RENAME [X]QAL.TXT [Y]', '[X]Q.TXT;1', '[Y]QAL.TXT;1', None, 0, None, True)
     check('mk2 %s: the alias is in [Y] now and the primary [X]Q.TXT is as it was' % kind, ('QAL.TXT;1' in listing(im, '[Y]'), 'Q.TXT;1' in listing(im, '[X]'), 'QAL.TXT;1' in listing(im, '[X]')),
           (True, True, False))
@@ -682,12 +682,12 @@ def move_cases(work, level, hl):
           ([x for x in listing(im2, '[X]') if x.startswith('Q.')], 'content of Q' in ods2(im2, 'TYPE [X]Q.TXT')[1], free_blocks(im2)))
     # an alias in a third directory moved and renamed: the header is untouched, the primary stays
     moved('mk2b', 'RENAME [Z]AL.TXT [Y]AL2.TXT', '[X]P.TXT;1', '[Y]AL2.TXT;1', None, 0, None, True)
-    # the primary entry that has an alias elsewhere: the header follows the entry, the alias entry is not touched (CORPUS 65.5)
+    # the primary entry that has an alias elsewhere: the header follows the entry, the alias entry is not touched
     im, out = moved('mp', 'RENAME [X]P.TXT [Y]', '[X]P.TXT;1', '[Y]P.TXT;1', 'P.TXT;1', 1, ynum)
     check('mp %s: the alias [Z]AL.TXT is as it was and now points at a file whose back link is [Y]; DELETE of it removes the entry only' % kind, (True, True), ('AL.TXT;1' in listing(im, '[Z]'), 'content of P' in ods2(im, 'TYPE [Z]AL.TXT')[1]))
     ods2(im, 'DELETE [Z]AL.TXT')
     check('mp %s: ... the file stays under [Y]P.TXT' % kind, ('content of P', []), (ods2(im, 'TYPE [Y]P.TXT')[1].strip().splitlines()[-1], [e for e in checker_errors(im) if 'back link 0 is not' not in e]))
-    # a header with no primary entry (back link 0): the entry moved is adopted (name, back link set), as the same-directory rename does (CORPUS 66.2)
+    # a header with no primary entry (back link 0): the entry moved is adopted (name, back link set), as the same-directory rename does
     im, out = moved('ma', 'RENAME [Z]ALR.TXT [Y]ALR2.TXT', '[X]R.TXT;1', '[Y]ALR2.TXT;1', 'ALR2.TXT;1', 1, ynum)
     # the target entry already names the file (a LINK, or a move that was stopped after its new entry): finished, no new version
     im = fresh_img('mresume')
@@ -736,7 +736,7 @@ def move_cases(work, level, hl):
 
 
 def review69_cases(work, level, hl):
-    """review 69 (FIX FIRST), tests first: F1 the version limit's prune must never remove another entry of the file being renamed (step 1 had it too); S1 an over-long device name is refused; S2 a device with no
+    """(FIX FIRST), tests first: F1 the version limit's prune must never remove another entry of the file being renamed (step 1 had it too); S1 an over-long device name is refused; S2 a device with no
     directory is parsed off, not made part of the name; S3 a target with only a name, only a type or only a version takes the missing parts from the source (DCL)"""
     kind = 'ODS-%d%s' % (level, ' HARDLINKS' if hl else '')
     img = os.path.join(work, 'r69_%d%s.img' % (level, 'h' if hl else ''))
@@ -775,7 +775,7 @@ def review69_cases(work, level, hl):
         h0 = sha(im)
         rc, out = ods2(im, cmd)
         if hl:
-            # a HARDLINKS volume with a link count of 2 or more: the prune only takes the entry out and lowers the count (VMS too, CORPUS 70): the file stays and the rename goes on
+            # a HARDLINKS volume with a link count of 2 or more: the prune only takes the entry out and lowers the count (VMS too): the file stays and the rename goes on
             newname = tgt + ';' + cmd.rsplit(';', 1)[1]
             check('%s F1 %s: %s goes through (the prune of the other entry of the file lowers the link count only), the file reads under %s, the checker finds nothing wrong' % (kind, where, cmd, newname),
                   (0, True, True, []), (rc, '%ODS2-I-RENAMED' in out and 'the version limit' in out, reads(im, newname), [e for e in checker_errors(im)]))
@@ -813,7 +813,7 @@ def review69_cases(work, level, hl):
 
 
 def review69b_cases(work, level, hl):
-    """the review 69 recheck (R1 to R3 and the notes), tests first: R1 an over-long specification is refused, not cut; R2 (ODS-5) the part of the new name filled in from the source is the STORED spelling,
+    """the (R1 to R3 and the notes), tests first: R1 an over-long specification is refused, not cut; R2 (ODS-5) the part of the new name filled in from the source is the STORED spelling,
     not the typed one; R3 text between the device and the directory is refused; the F1 refusal says what happens to a pure alias rename; the HARDLINKS exemption needs a level-5 header"""
     kind = 'ODS-%d%s' % (level, ' HARDLINKS' if hl else '')
     img = os.path.join(work, 'r69b_%d%s.img' % (level, 'h' if hl else ''))
@@ -850,18 +850,18 @@ def review69b_cases(work, level, hl):
             im2 = fresh()
             rc, out = ods2(im2, cmd)
             check('%s R2: %s makes %s (the stored spelling fills in what is missing)' % (kind, cmd, want), (0, [want]), (rc, [x for x in listing(im2, d) if x == want]))
-        # review 70 F1: an escaped dot and no type: the source's type is added to the name WITHOUT the literal's no-type dot (c5df84a stored n^.m.TXT; c5d458e stored n^.m^..TXT)
+        # an escaped dot and no type: the source's type is added to the name WITHOUT the literal's no-type dot (c5df84a stored n^.m.TXT; c5d458e stored n^.m^..TXT)
         for cmd, want in (('RENAME [X]A.TXT [Y]n^.m', 'n^.m.TXT;1'), ('RENAME [X]A.TXT [Y]^.m', '^.m.TXT;1'), ('RENAME [X]NOTYPE. [Y]n^.m', 'n^.m.;1'), ('RENAME [X]a^.b.c [Y]n^.m', 'n^.m.c;1'),
                           ('RENAME [X]A.TXT [Y]n^.m.', 'n^.m.;1'), ('RENAME [X]A.TXT [Y]n^.m.dat', 'n^.m.dat;1'), ('RENAME [X]a^.b.c [Y].DAT', 'a^.b.DAT;1'), ('RENAME [X]NOTYPE. [Y].DAT', 'NOTYPE.DAT;1')):
             im2 = fresh()
             rc, out = ods2(im2, cmd)
             got = [x for x in listing(im2, '[Y]')]
-            check('%s review 70 F1: %s makes %s' % (kind, cmd, want), (0, [want]), (rc, [x for x in got if x == want]))
+            check('%s %s makes %s' % (kind, cmd, want), (0, [want]), (rc, [x for x in got if x == want]))
         im2 = fresh()
         h1 = sha(im2)
         rc, out = ods2(im2, 'RENAME [X]up.txt R69B:')
         check('%s R2: RENAME [X]up.txt R69B: leaves the stored UP.TXT alone: nothing is written' % kind, (0, True, h1), (rc, 'already named' in out, sha(im2)))
-    # review 70 recheck (G1, G2): the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
+    # (G1, G2): the broad rule: a pruned entry that is another entry of the same file is refused WHATEVER it is (an alias too: a header, a link count or a name may not tell the
     # truth), except on a HARDLINKS volume with a level-5 header and a link count of 2 or more
     if not hl:
         im = fresh()
@@ -869,7 +869,7 @@ def review69b_cases(work, level, hl):
             assert ods2(im, c)[0] == 0, c
         h4 = sha(im)
         rc, out = ods2(im, 'RENAME [Y]D.TXT [Y]C.TXT;5')
-        check('%s review 70 recheck: RENAME [Y]D.TXT [Y]C.TXT;5 with the pruned [Y]C.TXT;1 an alias is refused too (the broad rule), the image is unchanged, the file reads' % kind,
+        check('%s RENAME [Y]D.TXT [Y]C.TXT;5 with the pruned [Y]C.TXT;1 an alias is refused too (the broad rule), the image is unchanged, the file reads' % kind,
               (True, h4, True), ('another entry of this same file' in out and '%ODS2-I-RENAMED' not in out, sha(im), 'content of the file' in ods2(im, 'TYPE [X]A.TXT;1')[1]))
     # the F1 refusal on a pure alias rename: only an entry would move, the PRIMARY entry of the target name is what the prune would take out
     im = fresh()
@@ -886,7 +886,7 @@ def review69b_cases(work, level, hl):
               (True, True, h2), ('another entry of this same file' in out and 'keep the file safe' in out, '%ODS2-I-RENAMED' not in out, sha(im)))
 
     def patched(tag, patch, expect_refused_all=True):
-        """a HARDLINKS-volume file whose header does not tell the truth (review 70 recheck G1: the link count 1 or 0 with two entries; G2: a header that is not level 5, whose name cannot be read): the
+        """a HARDLINKS-volume file whose header does not tell the truth (the link count 1 or 0 with two entries; G2: a header that is not level 5, whose name cannot be read): the
         rename onto the name whose limit prunes the file's other entry is refused and the image is unchanged"""
         im2 = fresh()
         for c in ('COPY %s [Y]C.TXT' % src, 'LINK [X]ALC.TXT [Y]C.TXT', 'SET FILE/VERSION_LIMIT=1 [Y]C.TXT'):
@@ -902,11 +902,11 @@ def review69b_cases(work, level, hl):
             f.write(bytes(hb))
         h5 = sha(im2)
         rc2, out2 = ods2(im2, 'RENAME [X]ALC.TXT [Y]C.TXT;5')
-        check('%s review 70 recheck %s: refused (the file may be lost otherwise), the image is unchanged' % (kind, tag), (True, h5), ('another entry of this same file' in out2 and '%ODS2-I-RENAMED' not in out2, sha(im2)))
+        check('%s %s: refused (the file may be lost otherwise), the image is unchanged' % (kind, tag), (True, h5), ('another entry of this same file' in out2 and '%ODS2-I-RENAMED' not in out2, sha(im2)))
         im3 = fresh()
         return im3
     if hl:
-        # T1 (review 70 second recheck): the direction that lost the file under the narrowed rule: the PRIMARY entry is renamed onto the name of its own alias (LINK [Y]C.TXT [X]A.TXT, the limit 1 on
+        # T1 (second recheck): the direction that lost the file under the narrowed rule: the PRIMARY entry is renamed onto the name of its own alias (LINK [Y]C.TXT [X]A.TXT, the limit 1 on
         # [Y]C.TXT) while the header's link count is 1 or 0 with two entries
         for cnt in (1, 0):
             im4 = fresh()
@@ -935,7 +935,7 @@ def review69b_cases(work, level, hl):
 
 
 def r1_unusable_number(work, level):
-    """review 67 recheck R1: a name with a version number that is not usable (0) is not pruned: E.TXT stored ;2 ;1 ;0 with the limit 2: COPY and RENAME delete nothing (version 0 was taken for \"nothing removed\")"""
+    """a name with a version number that is not usable (0) is not pruned: E.TXT stored ;2 ;1 ;0 with the limit 2: COPY and RENAME delete nothing (version 0 was taken for \"nothing removed\")"""
     kind = 'ODS-%d' % level
     img = os.path.join(work, 'r1_%d.img' % level)
     assert run([INIT, img, '8192', '--structure=%d' % level, '--label=R1'])[0] == 0

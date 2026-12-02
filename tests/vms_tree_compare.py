@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""axp1_compare.py - ods2v2's read of a VMS-made ODS-5 system disk against the listings VMS made of it (R2).
+"""vms_tree_compare.py - ods2v2's read of a VMS-made ODS-5 system disk against the listings VMS made of it (R2).
 
-VMS side (CORPUS.md section 11): <manifest>/AXP1_<tree>_{FULL,IDS,MD5}.LST - DIRECTORY/FULL, DIRECTORY/FILE_ID and
+VMS side: <manifest>/<prefix>_<tree>_{FULL,IDS,MD5}.LST (the prefix of the batch that made them: --prefix) - DIRECTORY/FULL, DIRECTORY/FILE_ID and
 CHECKSUM/ALGORITHM=MD5 for every tree of the disk. ods2v2 side: `ods2 IMAGE "DIR/FULL [tree...]*.*;*"` (names, FIDs,
 every attribute DIR/FULL shows) and tools/ods2_filedump (every primary header's record attributes and its bytes as
 read from the file: the MD5 of those). Usage:
 
-    axp1_compare.py MANIFEST_DIR IMAGE REPORT [--ods2 ./ods2] [--filedump ./ods2_filedump] [--scratch DIR]
+    vms_tree_compare.py MANIFEST_DIR IMAGE REPORT [--ods2 ./ods2] [--filedump ./ods2_filedump] [--scratch DIR] [--prefix PFX]
 
 REPORT gets one line per difference and the summary; the summary is also printed. Exit 1 if anything that is not an
 explained, known difference is found (a name or FID missing either way, an attribute differing)."""
@@ -95,16 +95,17 @@ def main():
     ap.add_argument('manifest'); ap.add_argument('image'); ap.add_argument('report')
     ap.add_argument('--ods2', default='./ods2'); ap.add_argument('--filedump', default='./ods2_filedump')
     ap.add_argument('--scratch', default=os.environ.get('TMPDIR', '.'))
+    ap.add_argument('--prefix', default='SYSDISK', help='the prefix of the VMS listing files <prefix>_<tree>_{FULL,IDS,MD5}.LST')
     a = ap.parse_args()
     rep = open(a.report, 'w')
 
     def log(s):
         rep.write(s + '\n')
 
-    trees = sorted(re.match(r'AXP1_(.*)_FULL\.LST$', os.path.basename(p)).group(1) for p in glob.glob(a.manifest + '/AXP1_*_FULL.LST'))
+    trees = sorted(re.match(re.escape(a.prefix) + r'_(.*)_FULL\.LST$', os.path.basename(p)).group(1) for p in glob.glob(a.manifest + '/' + a.prefix + '_*_FULL.LST'))
     vms, ours = {}, {}
     for t in trees:
-        vms[t] = parse_vms('%s/AXP1_%s_FULL.LST' % (a.manifest, t))
+        vms[t] = parse_vms('%s/%s_%s_FULL.LST' % (a.manifest, a.prefix, t))
         spec = '[000000]*.*;*' if t == 'ROOT' else '[%s...]*.*;*' % t
         r = subprocess.run([a.ods2, a.image, 'DIR/FULL ' + spec], capture_output=True, text=True, errors='replace')
         ours[t] = parse_ours(r.stdout)
@@ -157,7 +158,7 @@ def main():
     S['owner names that stand for more than one UIC'] = sum(1 for v in owner.values() if len(v) > 1)
     # (c) content: what VMS's MD5 hashes, and ods2v2's bytes
     spec_fid = {}
-    for p in glob.glob(a.manifest + '/AXP1_*_IDS.LST'):
+    for p in glob.glob(a.manifest + '/' + a.prefix + '_*_IDS.LST'):
         L = open(p, encoding='latin-1').read().split('\n')
         for i, l in enumerate(L):
             if l.startswith('DKA200:'):
@@ -165,7 +166,7 @@ def main():
                 if m:
                     spec_fid[l.strip()] = tuple(int(x) for x in m.groups())
     vmd5 = collections.defaultdict(set); verr = []
-    for p in glob.glob(a.manifest + '/AXP1_*_MD5.LST'):
+    for p in glob.glob(a.manifest + '/' + a.prefix + '_*_MD5.LST'):
         for l in open(p, encoding='latin-1'):
             l = l.rstrip('\n')
             if l.startswith('MD5 '):

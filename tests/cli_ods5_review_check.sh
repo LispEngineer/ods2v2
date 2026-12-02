@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_ods5_review_check.sh - the fixes of the ods5-read review:
+# cli_ods5_review_check.sh - the fixes of the first review of the ODS-5 reader:
 #  1 EXPORT never writes through a symbolic link below the destination (a directory and a symbolic
 #    link of one Linux name; a link already lying in the destination), IMPORT does not follow
 #    symbolic links of the tree it reads;
@@ -87,23 +87,23 @@ PY
 }
 IMG2="$TMP/v2.img"
 $INIT "$IMG2" 64M --structure=5 >/dev/null 2>&1
-for n in P1 P2 P3 P4; do printf '%s\n' $n > "$TMP/$n.txt"; $ODS2 "$IMG2" "COPY $TMP/$n.txt [000000]AX$n.TXT" >/dev/null 2>&1; done
+for n in P1 P2 P3 P4; do printf '%s\n' $n > "$TMP/$n.txt"; $ODS2 "$IMG2" "COPY $TMP/$n.txt [000000]ZQ$n.TXT" >/dev/null 2>&1; done
 patch_root "$IMG2" "
-if name == b'AXP1.TXT': blk[pos + 7] = 0x0A                      # a newline in the name
-if name == b'AXP2.TXT': blk[pos + 7] = 0x1B                      # an escape
-if name == b'AXP3.TXT': blk[pos + 7] = 0x85; blk[pos + 4] = 0x08 # a C1 control (ISO Latin-1 0x85)
-if name == b'AXP4.TXT': blk[pos + 7] = 0x2F                      # a slash
+if name == b'ZQP1.TXT': blk[pos + 7] = 0x0A                      # a newline in the name
+if name == b'ZQP2.TXT': blk[pos + 7] = 0x1B                      # an escape
+if name == b'ZQP3.TXT': blk[pos + 7] = 0x85; blk[pos + 4] = 0x08 # a C1 control (ISO Latin-1 0x85)
+if name == b'ZQP4.TXT': blk[pos + 7] = 0x2F                      # a slash
 "
 shown=$($ODS2 "$IMG2" 'DIR/UTF8 [000000]' 2>&1; $ODS2 "$IMG2" 'DIR/PATHS [000000]' 2>&1; $ODS2 "$IMG2" 'DIR/FULL/UTF8 [000000]' 2>&1)
 check "no control character reaches the terminal in /UTF8, /PATHS and /FULL listings" 0 \
     "$(printf '%s' "$shown" | LC_ALL=C grep -c "$(printf '[\001-\011\013-\037\177]')")"
-check "...they are shown as %XX" "A%0AP1.TXT A%1BP2.TXT A%2FP4.TXT A%85P3.TXT" \
+check "...they are shown as %XX" "Z%0AP1.TXT Z%1BP2.TXT Z%2FP4.TXT Z%85P3.TXT" \
     "$(printf '%s\n' "$shown" | grep -o 'A%[0-9A-F][0-9A-F]P[0-9]\.TXT' | sort -u | tr '\n' ' ' | sed 's/ $//')"
 check "...also the DCL spelling (^0A)" 1 "$($ODS2 "$IMG2" 'DIR [000000]' 2>&1 | grep -c 'A^0AP1')"
 rm -rf "$TMP/out"; mkdir -p "$TMP/out"
 $ODS2 "$IMG2" "EXPORT [000000] $TMP/out" >/dev/null 2>&1
 check "EXPORT names the Linux files with %XX, no newline or slash in a name" \
-    "A%0AP1.TXT A%1BP2.TXT A%2FP4.TXT A%85P3.TXT" \
+    "Z%0AP1.TXT Z%1BP2.TXT Z%2FP4.TXT Z%85P3.TXT" \
     "$(ls "$TMP/out" | LC_ALL=C grep '^A' | LC_ALL=C sort | tr '\n' ' ' | sed 's/ $//')"
 check "...and the content is right" "P1" "$(cat "$TMP/out/A%0AP1.TXT" 2>/dev/null | tr -d '\n')"
 

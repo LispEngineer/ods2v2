@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_ods5_integrity_check.sh - the writer's data-integrity rules (review 6), through the CLI:
+# cli_ods5_integrity_check.sh - the writer's data-integrity rules, through the CLI:
 #   - the reserved files (INDEXF.SYS ... BADLOG.SYS, file numbers 1-9, and SECURITY.SYS, 10) cannot be deleted,
 #     on ODS-2 and ODS-5, with and without a version or ;*: the command fails, nothing on the volume changes
 # Called by `make test`; run from the project root.
@@ -55,7 +55,7 @@ for level in 2 5; do
 done
 
 # ---- the checker does not hide a half-done delete: a header marked for delete (FID and checksum intact)
-# that a directory still lists is an error; unlisted it is not (the VMS-made AXP1 system disk has 9 such headers)
+# that a directory still lists is an error; unlisted it is not (the VMS-made Alpha system disk has 9 such headers)
 for level in 2 5; do
     img="$TMP/m$level.img"
     $INIT "$img" 8192 --structure=$level --label=MARKED >/dev/null 2>&1
@@ -81,7 +81,7 @@ PY
         "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" | tail -1)"
 done
 
-# ---- a damaged directory block is not written to (review 6, finding 3): a name count that runs past the block
+# ---- a damaged directory block is not written to: a name count that runs past the block
 for level in 2 5; do
     img="$TMP/d$level.img"
     $INIT "$img" 8192 --structure=$level --label=DAMAGED >/dev/null 2>&1
@@ -112,7 +112,7 @@ PY
     check "ODS-$level: the image is byte for byte unchanged" "$before" "$(md5sum < "$img")"
 done
 
-# ---- a damaged header is not rewritten (review 6, finding 4): IDOFFSET 250 puts the ident stores past the block
+# ---- a damaged header is not rewritten: IDOFFSET 250 puts the ident stores past the block
 # (the checksum is refreshed, so only the offsets are wrong; the old end-of-file makes the directory be stored);
 # a file header with a wrong checksum is not marked for delete with a fresh one
 for level in 2 5; do
@@ -157,7 +157,7 @@ PY
     check "ODS-$level: CREATE/DIRECTORY in it fails (exit 1)" 1 "$rc"
     check "ODS-$level: the image is byte for byte unchanged" "$before" "$(md5sum < "$img")"
 
-    # a directory with an extension header is not written to (review 6, finding 5)
+    # a directory with an extension header is not written to
     img="$TMP/e$level.img"
     $INIT "$img" 8192 --structure=$level --label=EXTHDR >/dev/null 2>&1
     $ODS2 "$img" "CREATE/DIRECTORY [D]" >/dev/null 2>&1
@@ -172,7 +172,7 @@ PY
     done
     check "ODS-$level: the image is byte for byte unchanged" "$before" "$(md5sum < "$img")"
 
-    # a directory that cannot be read is not "no such name" (review 6, finding 8): no duplicate entry is made
+    # a directory that cannot be read is not "no such name": no duplicate entry is made
     img="$TMP/n$level.img"
     $INIT "$img" 8192 --structure=$level --label=NOREAD >/dev/null 2>&1
     $ODS2 "$img" "CREATE/DIRECTORY [D]" >/dev/null 2>&1
@@ -199,7 +199,7 @@ PY
     check "ODS-$level: the image is byte for byte unchanged" "$before" "$(md5sum < "$img")"
 done
 
-# ---- CREATE/DIRECTORY on a full volume gives everything back (review 6, finding 6): no file number taken and
+# ---- CREATE/DIRECTORY on a full volume gives everything back: no file number taken and
 # left, no header over a block that is not a directory block
 for level in 2 5; do
     img="$TMP/f$level.img"
@@ -224,7 +224,7 @@ for level in 2 5; do
     check "ODS-$level: and the checker is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" | tail -1)"
 done
 
-# ---- INDEXF.SYS's new blocks are zeroed (review 6, finding 7): free space holds junk (0xA5), then enough files
+# ---- INDEXF.SYS's new blocks are zeroed: free space holds junk (0xA5), then enough files
 # are made to extend the index file; no block of INDEXF.SYS may hold any of the junk
 cat > "$TMP/junk.py" <<'PY'
 import struct, sys
@@ -283,7 +283,7 @@ for level in 2 5; do
     check "ODS-$level: no block of INDEXF.SYS holds the junk" 0 "$(python3 -I "$TMP/junk.py" count "$img" "$cluster")"
 done
 
-# ---- one writer or many readers (review 6, finding 9): ods2 refuses an image another process holds locked
+# ---- one writer or many readers: ods2 refuses an image another process holds locked
 cat > "$TMP/lock.py" <<'PY'
 import fcntl, subprocess, sys
 img, tmp = sys.argv[1], sys.argv[2]
@@ -310,8 +310,8 @@ for level in 2 5; do
         "1 True 1 True 0 1 True 0" "$(python3 -I "$TMP/lock.py" "$img" "$TMP")"
 done
 
-# ---- the checker sees a header marked for delete whose clusters are free, or are owned by a live file (review 7,
-# R7-1): a finished delete would free a live file's clusters. (The VMS-made AXP1 system disk has neither state.)
+# ---- the checker sees a header marked for delete whose clusters are free, or are owned by a live file:
+# a finished delete would free a live file's clusters. (The VMS-made Alpha system disk has neither state.)
 cat > "$TMP/marked.py" <<'PY'
 import struct, sys
 mode, img, cluster, a, b = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
@@ -364,7 +364,7 @@ for level in 2 5; do
     done
 done
 
-# ---- a directory entry with an RVN or an NMX is not followed (review 7, R7-2): it would resolve to another
+# ---- a directory entry with an RVN or an NMX is not followed: it would resolve to another
 # file's header by number alone
 cat > "$TMP/fidpatch.py" <<'PY'
 import struct, sys
@@ -400,7 +400,7 @@ for level in 2 5; do
     done
 done
 
-# ---- INDEXF.SYS's own header is checked before it is rewritten (review 7, R7-4): IDOFFSET 250, checksum refreshed
+# ---- INDEXF.SYS's own header is checked before it is rewritten: IDOFFSET 250, checksum refreshed
 for level in 2 5; do
     img="$TMP/ix$level.img"
     $INIT "$img" 8192 --structure=$level --label=INDEXHDR >/dev/null 2>&1
@@ -420,7 +420,7 @@ PY
     check "ODS-$level: COPY with a damaged INDEXF.SYS header fails (exit 1) and says so; the image is unchanged" "1 damaged $before" "$rc $msg $(md5sum < "$img")"
 done
 
-# ---- a directory component whose entry has an RVN is not followed, to read or to write (review 8, R8-1):
+# ---- a directory component whose entry has an RVN is not followed, to read or to write:
 # the entry for D.DIR in the MFD, the patch above; [D] is directory number NUM of this volume, whatever its RVN says
 for level in 2 5; do
     for which in rvn; do
@@ -532,7 +532,7 @@ for level in 2 5; do
     check "ODS-$level: DIR [...] still walks the whole tree" "260" "$($ODS2 "$img" 'DIR [...]*.*' 2>&1 | grep -c '^Directory ')"
 done
 
-# ---- review 9: R9-1 a change that cannot get its buffer fails instead of writing unbuffered; R9-2 after a write
+# ---- R9-1 a change that cannot get its buffer fails instead of writing unbuffered; R9-2 after a write
 # that fails part way (an I/O error at commit) no more is written through the mount and a script stops
 # (ods2_fault: ODS2_FAULT_NOMEM_TXN=1 makes the buffer allocation fail, ODS2_FAULT_ERROR_AT_WRITE=k the k-th write)
 for level in 2 5; do
@@ -578,7 +578,7 @@ img="$TMP/s10b.img"
 $INIT "$img" 8192 --structure=2 --label=FILE10 >/dev/null 2>&1
 check "ODS-2: LINK to file 10 when it is SECURITY.SYS is refused" "1" "$($ODS2 "$img" 'LINK [000000]AL.TXT [000000]SECURITY.SYS' >/dev/null 2>&1; echo $?)"
 
-# ---- records (batch C, VAX V7.3): VMS TYPE refuses Stream, Stream_LF and Stream_CR files with RAT:PRN
+# ---- records (VAX V7.3): VMS TYPE refuses Stream, Stream_LF and Stream_CR files with RAT:PRN
 # (RMS-F-RAT). COPY/IMPORT never make one (/ATTRIBUTES included), and TYPE refuses one made another way.
 for level in 2 5; do
     img="$TMP/rp$level.img"
@@ -610,7 +610,7 @@ PY
     done
 done
 
-# ---- batch C (VAX V7.3 ODS-2): VMS DELETE refuses the reserved files (RMS-E-PRV) but SET FILE/REMOVE,
+# ---- VAX V7.3 ODS-2: VMS DELETE refuses the reserved files (RMS-E-PRV) but SET FILE/REMOVE,
 # which takes only the directory entry, was accepted on all ten and left LOSTHEADER. ods2v2 has no REMOVE; an
 # entry-only removal here is DELETE of an alias or a dangling entry, and it is refused for a reserved file too,
 # in whatever directory the entry is. Test: the entries for each reserved file copied into [D], then DELETE [D]name.
@@ -693,8 +693,8 @@ check "F8: DELETE of the stale alias removes the entry" "removed 0" "$msg $rc"
 check "F8: the new file is untouched" "new file content" "$($ODS2 "$img" "TYPE [000000]Q.TXT" 2>&1)"
 check "F8: after removing the alias ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 
-# ---- depth: OpenVMS VAX V7.3 opens a path of 8 names on an ODS-2 volume and fails on the 9th (CORPUS 12.3, 65.3, 66.3); CREATE/DIRECTORY, IMPORT and RENAME of a directory warn ABOVE 8 (one shared
-# constant, ODS2_VAX_V73_MAX_NAMES); ODS-5 volumes never warn. (Before: 7, from an earlier measurement the CORPUS 65.3 and 66.3 runs contradict: the operator's choice via the coordinator, 24-NOV-2026.)
+# ---- depth: OpenVMS VAX V7.3 opens a path of 8 names on an ODS-2 volume and fails on the 9th; CREATE/DIRECTORY, IMPORT and RENAME of a directory warn ABOVE 8 (one shared
+# constant, ODS2_VAX_V73_MAX_NAMES); ODS-5 volumes never warn. (Before: 7, from an earlier measurement the runs contradict: the operator's choice via the coordinator, 24-NOV-2026.)
 for level in 2 5; do
     img="$TMP/dp$level.img"
     $INIT "$img" 8192 --structure=$level --label=DEPTH >/dev/null 2>&1
@@ -728,7 +728,7 @@ out=$($ODS2 "$TMP/dpi.img" "IMPORT $TMP/impdeep [000000]" 2>&1); rc=$?
 case "$out" in *"2 directories deeper than 8 levels"*) msg=warned ;; *) msg="$out" ;; esac
 check "ODS-2: IMPORT of a tree 10 levels deep (a..j) warns once, with the count of the two below 8" "warned 0" "$msg $rc"
 
-# ---- version limits (R1, physical VAX96, B320): ods2v2 wrote a version limit of 1 in the directory entries of ODS-2
+# ---- version limits (R1, a real VAX): ods2v2 wrote a version limit of 1 in the directory entries of ODS-2
 # volumes, so VMS purged version 1 of a file as soon as COPY or EDIT made version 2 (the F8 aliases of run 1 dangled
 # that way). Every VMS-made volume has 32767 there, or the directory's default version limit (its FAT$W_VERSIONS) when
 # it has one, and a directory made inside one with a default carries the default too.

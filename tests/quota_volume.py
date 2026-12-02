@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""quota_volume.py - makes the volumes tests/quota_check.py uses. A volume with ACTIVE disk quotas is a volume with a file [000000]QUOTA.SYS (CORPUS 71/72: the only mark). ods2v2 refuses to make that
+"""quota_volume.py - makes the volumes tests/quota_check.py uses. A volume with ACTIVE disk quotas is a volume with a file [000000]QUOTA.SYS (the only mark). ods2v2 refuses to make that
 name, so the file is made as QUOTX.SYS and the directory record's name is changed in place to QUOTA.SYS (the same length: no other byte of the directory changes). Run from the project root."""
 import os
 import struct

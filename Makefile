@@ -225,7 +225,7 @@ ods2_rm: tools/ods2_rm.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c incl
 ods2: tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c include/ods2_volume.h include/ods2_text_var.h include/ods2_records.h include/ods2_acl.h include/ods2_path.h include/ods2_wildcard.h third_party/linenoise/linenoise.h
 	$(CC) $(CFLAGS) -D_DEFAULT_SOURCE -Ithird_party/linenoise $(SANFLAGS) tools/ods2.c $(VOLUME_SRCS) src/ods2_path.c src/ods2_wildcard.c third_party/linenoise/linenoise.c -o $@
 
-# The sanitizer gate (review 48, 49): ods2 is built with -fsanitize=address,undefined (SANFLAGS), so `make test` already runs every cli_*_check.sh under the
+# The sanitizer gate: ods2 is built with -fsanitize=address,undefined (SANFLAGS), so `make test` already runs every cli_*_check.sh under the
 # sanitizers. `make sancheck` says so, refuses a binary that is not sanitized, and runs the long-argument test and every cli_*_check.sh again, in two passes
 # without the unit tests' output:
 #   pass 1, the normal build (AddressSanitizer + UBSan): UBSAN_OPTIONS=halt_on_error=1 ends the tool with status 1 at a UB report, and ASAN_OPTIONS=log_path writes
@@ -354,13 +354,13 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_typewild_check.sh
 	@echo "--- cli_setfile_check (SET FILE/PROTECTION and /OWNER_UIC) ---"
 	@sh tests/cli_setfile_check.sh
-	@echo "--- cli_setfile_ext_check (SET FILE/OWNER_UIC reaches every extension header: CORPUS 56.2) ---"
+	@echo "--- cli_setfile_ext_check (SET FILE/OWNER_UIC reaches every extension header) ---"
 	@sh tests/cli_setfile_ext_check.sh
 	@echo "--- cli_exthdr_vms_check (the extension headers ods2v2 makes have the layout of the VMS-made ones: follow-up d) ---"
 	@sh tests/cli_exthdr_vms_check.sh
-	@echo "--- cli_exthdr_attr_check (the record-attribute fields of the extension headers: follow-up d item 6, CORPUS 61) ---"
+	@echo "--- cli_exthdr_attr_check (the record-attribute fields of the extension headers: follow-up d item 6) ---"
 	@sh tests/cli_exthdr_attr_check.sh
-	@echo "--- cli_extseq_check (an extension header's back link must carry the primary header's sequence number: review 54) ---"
+	@echo "--- cli_extseq_check (an extension header's back link must carry the primary header's sequence number) ---"
 	@sh tests/cli_extseq_check.sh
 	@echo "--- cli_wo_vms_check (TYPE, PURGE, SET FILE against what VMS did) ---"
 	@sh tests/cli_wo_vms_check.sh
@@ -376,37 +376,37 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_filehdr_check.sh
 	@echo "--- cli_mfd_check (file 4 of a new volume: RECPROT 0xFE00, revision 1, as INITIALIZE writes it) ---"
 	@sh tests/cli_mfd_check.sh
-	@echo "--- cli_zerofill_check (a new directory or file shows no old data of the free blocks it was given: review 56 F1) ---"
+	@echo "--- cli_zerofill_check (a new directory or file shows no old data of the free blocks it was given) ---"
 	@sh tests/cli_zerofill_check.sh
-	@echo "--- cli_scbcheck_check (ods5check checks the storage control block against the home block: review 57) ---"
+	@echo "--- cli_scbcheck_check (ods5check checks the storage control block against the home block) ---"
 	@sh tests/cli_scbcheck_check.sh
-	@echo "--- cli_maxfiles_check (ods2_init clips --maxfiles as VMS INITIALIZE clips /MAXIMUM_FILES: review 61 F1) ---"
+	@echo "--- cli_maxfiles_check (ods2_init clips --maxfiles as VMS INITIALIZE clips /MAXIMUM_FILES) ---"
 	@sh tests/cli_maxfiles_check.sh
-	@echo "--- cli_notmp_check (no C source names /tmp: review 61 F2) ---"
+	@echo "--- cli_notmp_check (no C source names /tmp) ---"
 	@sh tests/cli_notmp_check.sh
-	@echo "--- cli_rename_check (RENAME within one directory against what VMS does: CORPUS 65, PLAN_WRITE_OPS item 5 step 1) ---"
+	@echo "--- cli_rename_check (RENAME within one directory against what VMS does, PLAN_WRITE_OPS item 5 step 1) ---"
 	@sh tests/cli_rename_check.sh
-	@echo "--- cli_linkcount_check (ods5check: a link count that is not the number of entries, HARDLINKS: review 67 F4) ---"
+	@echo "--- cli_linkcount_check (ods5check: a link count that is not the number of entries, HARDLINKS) ---"
 	@sh tests/cli_linkcount_check.sh
-	@echo "--- cli_dir_delete_check (DELETE never removes the last entry of a non-empty directory; ods5check: a directory entered k times, a cycle: review 71) ---"
+	@echo "--- cli_dir_delete_check (DELETE never removes the last entry of a non-empty directory; ods5check: a directory entered k times, a cycle) ---"
 	@sh tests/cli_dir_delete_check.sh
-	@echo "--- cli_quota_check (a volume with active disk quotas, [000000]QUOTA.SYS, is not written unless --ignore-quota; QUOTA.SYS is protected: CORPUS 71/72) ---"
+	@echo "--- cli_quota_check (a volume with active disk quotas, [000000]QUOTA.SYS, is not written unless --ignore-quota; QUOTA.SYS is protected) ---"
 	@sh tests/cli_quota_check.sh
-	@echo "--- cli_rename_dir_check (RENAME of a directory: within the parent, to another parent, the refusals, the finish of a stopped move: step 3, review 71) ---"
+	@echo "--- cli_rename_dir_check (RENAME of a directory: within the parent, to another parent, the refusals, the finish of a stopped move: step 3) ---"
 	@sh tests/cli_rename_dir_check.sh
-	@echo "--- cli_rename_wild_check (RENAME with wildcards: step 4, CORPUS 65.4, review 75) ---"
+	@echo "--- cli_rename_wild_check (RENAME with wildcards: step 4) ---"
 	@sh tests/cli_rename_wild_check.sh
-	@echo "--- cli_import_prune_check (IMPORT/NEW_VERSION never deletes a file the same IMPORT made: review 77 O1) ---"
+	@echo "--- cli_import_prune_check (IMPORT/NEW_VERSION never deletes a file the same IMPORT made) ---"
 	@sh tests/cli_import_prune_check.sh
-	@echo "--- cli_path_refuse_check (a directory spelling that does not fit is refused, never cut; EXPORT without a version takes the highest: review 79 A1 to A3) ---"
+	@echo "--- cli_path_refuse_check (a directory spelling that does not fit is refused, never cut; EXPORT without a version takes the highest: to A3) ---"
 	@sh tests/cli_path_refuse_check.sh
-	@echo "--- cli_header_name_check (RENAME of a file whose header is damaged is refused, nothing written: review 79 E1) ---"
+	@echo "--- cli_header_name_check (RENAME of a file whose header is damaged is refused, nothing written) ---"
 	@sh tests/cli_header_name_check.sh
-	@echo "--- cli_mpoffset_check (ods5check: the map starts at or above what the name needs, the slack zero: CORPUS 67.5) ---"
+	@echo "--- cli_mpoffset_check (ods5check: the map starts at or above what the name needs, the slack zero) ---"
 	@sh tests/cli_mpoffset_check.sh
-	@echo "--- cli_versorder_check (versions of a name stored out of order: reads as VMS, changes refused, BAD_VERSORDER: H1, CORPUS 66.4) ---"
+	@echo "--- cli_versorder_check (versions of a name stored out of order: reads as VMS, changes refused, BAD_VERSORDER: H1) ---"
 	@sh tests/cli_versorder_check.sh
-	@echo "--- cli_commaesc_check (an escaped comma in a file name is no list separator: review 66) ---"
+	@echo "--- cli_commaesc_check (an escaped comma in a file name is no list separator) ---"
 	@sh tests/cli_commaesc_check.sh
 	@echo "--- CLI directory wildcard checks ---"
 	@sh tests/cli_dir_wildcard_check.sh

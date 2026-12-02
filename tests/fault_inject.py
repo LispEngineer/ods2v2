@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""fault_inject.py - crash consistency of every write operation (review 6, finding 2).
+"""fault_inject.py - crash consistency of every write operation.
 
 The test build of ods2 (ods2_fault, built with ODS2_FAULT_INJECTION: see src/ods2_volume.c) ends the process, as a kill or a
 power cut would, after the k-th write to the volume when ODS2_FAULT_AFTER_WRITES=k. For each operation
@@ -24,7 +24,7 @@ ODS2 = os.environ.get('FAULT_ODS2', './ods2_fault')
 INIT = './ods2_init'
 CHECK = ['python3', '-I', 'tests/ods5check.py']
 NEXT = {}   # base image -> the name whose insert grows the directory
-WORK = None   # a directory of this run's own (mkdtemp under TMPDIR): two runs at once never meet (review 42); removed at the end unless --keep
+WORK = None   # a directory of this run's own (mkdtemp under TMPDIR): two runs at once never meet; removed at the end unless --keep
 KEEP = False
 
 ALLOWED = [
@@ -78,7 +78,7 @@ def tree(img, tag):
 # a block out of order. Allowed for those operations only; a name missing is never allowed (the tree compare).
 SPLIT_TRANSIENT = [r'two entries for', r'block \d+: .* out of order', r"versions not descending"]
 # operation -> (old key, new key) of the renamed file as tree() names it (the keys of OPS' targets, with the version); the check is in main()
-# the checker's errors a stopped RENAME may show, BY NAME (review 65 C6): none of the generic leak classes of ALLOWED (a lost file, a header or bitmap bit with no counterpart, a file marked
+# the checker's errors a stopped RENAME may show, BY NAME: none of the generic leak classes of ALLOWED (a lost file, a header or bitmap bit with no counterpart, a file marked
 # for delete, a back link directory without an entry): a rename that loses a header or a block must be seen. The two-entry states (one file under two names, in one directory or two) are
 # no error of the checker; the transient duplicates of a split or a shrink are in EXTRA_ALLOWED for the operations that make them.
 RENAME_ALLOWED = []
@@ -110,7 +110,7 @@ EXTRA_ALLOWED = {'insert_split': SPLIT_TRANSIENT, 'insert_split_mid': SPLIT_TRAN
 # blocks than the map holds, and the new extension header's bit and slot lie past the end-of-file (the checker does not
 # find the header: "extension header missing"). Allowed for these operations
 # at the interrupted state only: the first change of any kind (a relabel as well as a create) heals both, and the checks
-# after it and after the follow-up COPYs allow nothing of it (review 27 F2, review 28 a). A permanent HIBLK error, a header written over INDEXF.SYS's own extension header, a chain
+# after it and after the follow-up COPYs allow nothing of it (F2). A permanent HIBLK error, a header written over INDEXF.SYS's own extension header, a chain
 # that cannot grow: all caught by the second check and the follow-up COPYs.
 INDEX_TRANSIENT = [r'file 1: HIBLK \d+ but extents hold \d+ blocks', r'index bitmap bit \d+ set beyond the index file EOF',
                    r'file 1: extension header \d+ missing']
@@ -241,7 +241,7 @@ def setup_index(level, kind):
 def setup_limit(level, kind):
     """A volume for the version limit with versions of DIFFERENT contents of 2.2 MiB each (three content chunks of the write): 'limit3big' has
     A.BIN;1 to ;3 with the limit 3, 'limit1big' has A.BIN;1 with the limit 1. The next COPY removes the oldest version, so every
-    interruption of it is a chance to see the old version's blocks overwritten (review 40 F1)."""
+    interruption of it is a chance to see the old version's blocks overwritten."""
     img = os.path.join(WORK, 'base_%s_%d.img' % (kind, level))
     assert run([INIT, img, '32768', '--structure=%d' % level, '--label=FAULT'])[0] == 0
     assert ods2(img, 'CREATE/DIRECTORY [BIG]')[0] == 0
@@ -316,7 +316,7 @@ def setup(level, hardlinks, fill_for=None, cluster=None):
         # allocated: the directory moves to a new, larger area). The next name to add is returned in NEXT.
         if fill_for == 'dirshrink':
             # [SH]: names added in order until the directory holds four blocks, then the last names are deleted one by one (cleanly) until the next delete
-            # would empty the last block: that name is the operation's target (review 48 N10: the zeroed block was written before the end of file moved back)
+            # would empty the last block: that name is the operation's target (the zeroed block was written before the end of file moved back)
             assert ods2(img, 'CREATE/DIRECTORY [SH]')[0] == 0
             fid = fid_of(img, '[000000]SH.DIR')
             names = []
@@ -351,7 +351,7 @@ def setup(level, hardlinks, fill_for=None, cluster=None):
             return img
         if fill_for == 'dirshrinkmid':
             # [SH] of six or more blocks; the names around the middle one are deleted (cleanly), pair by pair, until the delete of the middle name would empty ITS block, which has
-            # blocks after it: the shrink moves those blocks up (review 64 S1: the last block was cleared before the end of file moved back on this path too)
+            # blocks after it: the shrink moves those blocks up (the last block was cleared before the end of file moved back on this path too)
             assert ods2(img, 'CREATE/DIRECTORY [SH]')[0] == 0
             fid = fid_of(img, '[000000]SH.DIR')
             names = []
@@ -449,7 +449,7 @@ OPS = {
     'insert_move_big': ('COPY %(small)s [FULL]%(next)s', ['FULL/%(next)s;1'], False, False, 'movebig'),
     'insert_move': ('COPY %(small)s [FULL]%(next)s', ['FULL/%(next)s;1'], False, False, 'move'),
     # COPY makes a new version of a name that exists (PLAN_WRITE_OPS item 1)
-    # RENAME within one directory (PLAN_WRITE_OPS item 5, step 1; CORPUS 65): the file must read back with its original bytes under at least ONE of its two names at every
+    # RENAME within one directory (PLAN_WRITE_OPS item 5, step 1): the file must read back with its original bytes under at least ONE of its two names at every
     # interruption, and under the new name once the command completed (RENAME_PAIRS); never under none
     'rename_same_dir': ('RENAME [000000]A1.TXT [000000]A9.TXT', ['A1.TXT;1', 'A9.TXT;1'], False, False, None),
     'rename_type': ('RENAME [000000]B.DAT [000000]B.TXT', ['B.DAT;1', 'B.TXT;1'], False, False, None),
@@ -459,7 +459,7 @@ OPS = {
     'rename_hardlink': ('RENAME [SUB]LNKA.TXT [SUB]LNKB.TXT', ['SUB/LNKA.TXT;1', 'SUB/LNKB.TXT;1'], True, True, None),
     'rename_primary_hardlink': ('RENAME [000000]L.TXT [000000]L2.TXT', ['L.TXT;1', 'L2.TXT;1'], True, True, None),
     'rename_split': ('RENAME [FULL]N00000.TXT [FULL]%(next)s', ['FULL/N00000.TXT;1', 'FULL/%(next)s;1'], False, False, 'split'),
-    # RENAME into ANOTHER directory (step 2; CORPUS 65.1 b, 66.2 k2, 68.3): header first (the back link, and the name if it changes, revision, date: one write), then the entry in the target directory, then the
+    # RENAME into ANOTHER directory (step 2): header first (the back link, and the name if it changes, revision, date: one write), then the entry in the target directory, then the
     # old entry out; an alias entry moves with its header untouched. At every stop the file reads back under one of its names, and a DELETE of either name does what VMS's rule says (the file goes only through
     # the entry that is in the header's back link directory AND carries the header's name)
     'rename_move': ('RENAME [000000]A1.TXT [SUB]', ['A1.TXT;1', 'SUB/A1.TXT;1'], False, False, None),
@@ -471,8 +471,8 @@ OPS = {
     'rename_move_primary_hardlink': ('RENAME [000000]L.TXT [EMPTY]', ['L.TXT;1', 'EMPTY/L.TXT;1'], True, True, None),
     'rename_move_split': ('RENAME [000000]A1.TXT [FULL]%(next)s', ['A1.TXT;1', 'FULL/%(next)s;1'], False, False, 'split'),
     'rename_move_ext': ('RENAME [F]A.DAT [000000]A2.DAT', ['F/A.DAT;1', 'A2.DAT;1'], False, False, 'sfext'),
-    # a move onto a name at its version limit (review 69 F1, N6): V.TXT;1 ;2 with the limit 2: the rename makes V.TXT;3 and the lowest, V.TXT;1, goes; the moved file must survive every stop
-    # RENAME of a directory (step 3, review 71 C6d): the whole subtree (X, its subdirectory S, F.TXT and G.TXT) reads back with its bytes under the old or the new path at every stop; the same RENAME again
+    # a move onto a name at its version limit (N6): V.TXT;1 ;2 with the limit 2: the rename makes V.TXT;3 and the lowest, V.TXT;1, goes; the moved file must survive every stop
+    # RENAME of a directory (step 3d): the whole subtree (X, its subdirectory S, F.TXT and G.TXT) reads back with its bytes under the old or the new path at every stop; the same RENAME again
     # finishes; DELETE of either entry never loses the subtree; the checker's warnings only where the state has them
     'rename_dir_move': ('RENAME [DMA]X.DIR [DMB]', ['dir:DMA/X', 'dir:DMA/X/S', 'DMA/X/F.TXT;1', 'DMA/X/S/G.TXT;1', 'dir:DMB/X', 'dir:DMB/X/S', 'DMB/X/F.TXT;1', 'DMB/X/S/G.TXT;1'], False, False, 'dirmove'),
     'rename_dir_move_name': ('RENAME [DMA]X.DIR [DMB]Z.DIR', ['dir:DMA/X', 'dir:DMA/X/S', 'DMA/X/F.TXT;1', 'DMA/X/S/G.TXT;1', 'dir:DMB/Z', 'dir:DMB/Z/S', 'DMB/Z/F.TXT;1', 'DMB/Z/S/G.TXT;1'], False, False, 'dirmove'),
@@ -482,12 +482,12 @@ OPS = {
     # a case-only rename at ODS-5 (C3): the record's name bytes are replaced in place; the insert of a spelling that differs only in case is blind to case and would make a new version
     'rename_case': ('RENAME [000000]abc.txt [000000]ABC.txt', ['abc.txt;1', 'ABC.txt;1'], True, False, 'caseonly'),
     # the remove that empties a block (C6b): the old name is alone in the LAST, then a MIDDLE, block of its directory and the new name sorts first, so the insert is in the first block
-    # and the remove empties the old name's block (the blocks after it move up, the last is dropped: review 48 N10, review 64 S1)
-    # a file in several headers (a primary header and extension headers): the extension headers are not touched (CORPUS 66.2); the file reads back under one of its names at every stop
+    # and the remove empties the old name's block (the blocks after it move up, the last is dropped: N10)
+    # a file in several headers (a primary header and extension headers): the extension headers are not touched; the file reads back under one of its names at every stop
     'rename_ext': ('RENAME [F]A.DAT [F]A2.DAT', ['F/A.DAT;1', 'F/A2.DAT;1'], False, False, 'sfext'),
     'rename_shrink_last': ('RENAME [SH]%(next)s [SH]AAA_FIRST.TXT', ['SH/%(next)s;1', 'SH/AAA_FIRST.TXT;1'], False, False, 'dirshrink'),
     'rename_shrink_mid': ('RENAME [SH]%(next)s [SH]AAA_FIRST.TXT', ['SH/%(next)s;1', 'SH/AAA_FIRST.TXT;1'], False, False, 'dirshrinkmid'),
-    # DELETE of the only name in the last block of a directory: the directory shrinks by a block; no block of zeros inside the end of file at any write (review 48 N10)
+    # DELETE of the only name in the last block of a directory: the directory shrinks by a block; no block of zeros inside the end of file at any write
     'delete_dirshrink': ('DELETE [SH]%(next)s', ['SH/%(next)s;1'], False, False, 'dirshrink'),
     'delete_dirshrink_mid': ('DELETE [SH]%(next)s', ['SH/%(next)s;1'], False, False, 'dirshrinkmid'),
     'newver_front': ('COPY %(small)s [000000]A1.TXT', ['A1.TXT;2'], False, False, None),
@@ -495,7 +495,7 @@ OPS = {
     'newver_mid': ('COPY %(small)s [000000]W.TXT;5', ['W.TXT;5'], False, False, None),
     'newver_split': ('COPY %(small)s [FULL]%(next)s', ['FULL/%(next)s'], False, False, 'versplit'),
     # at the version limit, with versions of different contents spread over three content chunks each: the removed version must be
-    # intact or gone at every interruption, never changed (review 40 F1)
+    # intact or gone at every interruption, never changed
     'newver_limit3_big': ('COPY %(newbig)s [BIG]A.BIN', ['BIG/A.BIN;1', 'BIG/A.BIN;4'], False, False, 'limit3big'),
     'newver_limit1_big': ('COPY %(newbig)s [BIG]A.BIN', ['BIG/A.BIN;1', 'BIG/A.BIN;2'], False, False, 'limit1big'),
     # PURGE (item 2): each version goes in a change of its own, so every state in between is a purge that has gone part of the way: the versions that
@@ -589,13 +589,13 @@ def main():
                     _mo, _mn = (x % ctx_op for x in RENAME_PAIRS[name])
                     _first = _mo in files and _mn not in files
                     _mv_first = _first
-                    # (VMS's ANALYZE rates this state a WARNING, W-BACKLINK, CORPUS 70: so does ods5check)
+                    # (VMS's ANALYZE rates this state a WARNING, W-BACKLINK: so does ods5check)
                     _wl = [l for l in run(CHECK + [trial])[1].splitlines() if l.startswith('WARN') and re.search(MOVE_FIRST_STATE_ERROR, l)]
                     if len(_wl) != (1 if _first else 0):
                         prob.append('the %s state of a move should show %d "back link directory has no entry" warning(s), it shows %d%s' % ('first (after the header write)' if _first else 'other', 1 if _first else 0, len(_wl), ': not header first?' if _first else ''))
                 prob += ['checker: ' + b for b in _bad0]
                 for p, h in base_files.items():
-                    if p in files and files[p] != h:         # a target may be gone (a removed version), never changed (review 40 F1)
+                    if p in files and files[p] != h:         # a target may be gone (a removed version), never changed
                         prob.append('file %s changed' % p)
                     if p not in files and p not in targets:
                         prob.append('file %s lost' % p)
@@ -609,7 +609,7 @@ def main():
                     if mode == 'crash' and k == n and (files.get(new_key) != orig or old_key in files):
                         prob.append('the completed rename: the file is not under the new name only')
                 if name in RENAME_PAIRS and need_hl and mode == 'crash':
-                    # review 67 F4: on a HARDLINKS volume, in EVERY stopped state (the old entry gone as well) the checker says it when the file's link count is not the number of entries that name it,
+                    # on a HARDLINKS volume, in EVERY stopped state (the old entry gone as well) the checker says it when the file's link count is not the number of entries that name it,
                     # and says nothing when they agree: the count is read from the header, the entries are counted from DIR/FULL of the whole volume, neither by the checker
                     import ext_headers as _E
                     _ok, _nk = (x % ctx_op for x in RENAME_PAIRS[name])
@@ -629,7 +629,7 @@ def main():
                         if _warn != (_lc != _entries) or _any != (_lc != _entries):
                             prob.append('the link count is %d, %d entries name the file: the checker %s' % (_lc, _entries, 'warns' if _any else 'says nothing'))
                 if name in RENAME_PAIRS and mode == 'crash':
-                    # warnings (review 67 recheck): header first leaves ONE state with a warning: one entry (the old name) and a header that names the new one: "header name ... differs from its directory
+                    # warnings: header first leaves ONE state with a warning: one entry (the old name) and a header that names the new one: "header name ... differs from its directory
                     # entry". It is allowed in THAT state only (the old entry present, the new one not); every other stopped state, and the completed one, has no warning (a HARDLINKS link count warning is
                     # judged above against the real count)
                     _okey, _nkey = (x % ctx_op for x in RENAME_PAIRS[name])
@@ -641,7 +641,7 @@ def main():
                     if _first_state and name not in HF_NO_WARN_OPS and name not in MOVE_OPS and not any("header name '" in l for l in _w):
                         prob.append('the state after the header write (one entry, the old name; the header names the new one) has no "header name ... differs from its directory entry" warning: the order is not header first')
                     if _first_state and name not in HF_NO_WARN_OPS:
-                        # CORPUS 69 (V8.4 both levels, VAX V7.3): in this state VMS reads the entry as an ALIAS (the header names the new name, which is not there): DELETE removes the ENTRY only (the file stays
+                        # (V8.4 both levels, VAX V7.3): in this state VMS reads the entry as an ALIAS (the header names the new name, which is not there): DELETE removes the ENTRY only (the file stays
                         # allocated in no directory: the checker's lost file, nothing else), and RENAME to a third name leaves the header untouched. ods2v2 does the same.
                         import ext_headers as _eh
                         _path, _, _ver = _okey.rpartition(';')
@@ -655,9 +655,9 @@ def main():
                         _rc, _out = ods2(_timg, 'DELETE ' + _spec, openv)
                         _rc2, _files2, _ = tree(_timg, 'cp69')
                         _ct = run(CHECK + [_timg])[1].splitlines()
-                        _errs = [l for l in _ct if l.startswith('ERROR')] + [l for l in _ct if l.startswith('WARN') and 'back link directory' in l]       # (the back link finding is a WARNING since CORPUS 70)
+                        _errs = [l for l in _ct if l.startswith('ERROR')] + [l for l in _ct if l.startswith('WARN') and 'back link directory' in l]       # (the back link finding is a WARNING since)
                         if _okey in _files2 or any(k2 not in _files2 for k2 in files if k2 != _okey):
-                            prob.append('DELETE of the old name in the first state (CORPUS 69: VMS removes the entry only) changed more than that entry')
+                            prob.append('DELETE of the old name in the first state (VMS removes the entry only) changed more than that entry')
                         if '%ODS2-I-DELETED' in _out or 'no entry left in its directory' not in _out:
                             prob.append('DELETE of the old name in the first state printed a plain deleted, not that the file stays allocated with no entry left in its directory: %s' % _out.strip()[:120])
                         if not _errs or any('lost file' not in l and 'back link directory' not in l for l in _errs):          # (a file with no entry anywhere: lost; one with an alias elsewhere: its back link directory has no entry)
@@ -682,7 +682,7 @@ def main():
                                 prob.append('the subtree file %s reads back neither under %s nor under %s' % (_p, _old, _new))
                     if not (_o_ent or _n_ent):
                         prob.append('the directory is listed under neither %s nor %s' % (_old, _new))
-                    # CORPUS 72.3: VMS's RENAME of a directory leaves its link count UNCHANGED on HARDLINKS: in every stopped state (and after the end) the directory's count is what the base had
+                    # VMS's RENAME of a directory leaves its link count UNCHANGED on HARDLINKS: in every stopped state (and after the end) the directory's count is what the base had
                     if need_hl:
                         import ext_headers as _eh
                         _lcs = {}
@@ -694,7 +694,7 @@ def main():
                                     break
                             _lcs[_lbl] = int.from_bytes(_hh[0][1][74:76], 'little') if _hh else None
                         if _lcs['base'] is None or _lcs['trial'] != _lcs['base']:
-                            prob.append('the directory\'s link count is %s, the base had %s (CORPUS 72.3: a directory RENAME does not write the link count)' % (_lcs['trial'], _lcs['base']))
+                            prob.append('the directory\'s link count is %s, the base had %s (a directory RENAME does not write the link count)' % (_lcs['trial'], _lcs['base']))
                     # (2) the checker's warnings: only the ones this state has (the first state: the back link (move) or the header name (rename); the second: the directory entered twice); none after the end
                     _ct = [l for l in run(CHECK + [trial])[1].splitlines() if l.startswith('WARN') and 'allocated but owned by no file' not in l]
                     _first = _o_ent and not _n_ent
@@ -709,7 +709,7 @@ def main():
                     _bad = [l for l in _ct if not any(re.search(a, l) for a in _ok_w)]
                     if _bad:
                         prob.append('a warning the %s state may not have: %s' % ('first' if _first else 'second' if _second else 'final', _bad[0].strip()[:140]))
-                    # the directory entered twice is an INFO line of ods5check -v (review 72 S2: VMS makes such directories and its ANALYZE is silent): present in the second state, absent after the end
+                    # the directory entered twice is an INFO line of ods5check -v (VMS makes such directories and its ANALYZE is silent): present in the second state, absent after the end
                     _inf = [l for l in run(CHECK + ['-v', trial])[1].splitlines() if l.startswith('info') and 'is entered' in l and 'times' in l]
                     if _second and len(_inf) != 1:
                         prob.append('the second state (two entries) should show one "entered 2 times" INFO line, it shows %d' % len(_inf))
@@ -748,7 +748,7 @@ def main():
                                 prob.append('after DELETE of [%s]%s.DIR the file %s is gone (the subtree must never be lost)' % (_dp, _dn, _p))
                                 break
                 if name in MOVE_OPS and mode == 'crash':
-                    # DELETE of each name that exists in this state (CORPUS 68.3 and 69): VMS's rule says the FILE goes only through the entry that is in the header's BACK LINK directory AND carries the
+                    # DELETE of each name that exists in this state: VMS's rule says the FILE goes only through the entry that is in the header's BACK LINK directory AND carries the
                     # header's name (the version too, and only a link count of 1, on a HARDLINKS volume); through any other entry only that entry goes and the file stays. Restated here from the
                     # image's own header, independently of the code under test.
                     import ext_headers as _E2
@@ -790,7 +790,7 @@ def main():
                             if _vn + ';' + _vv in _RC.listing(_dimg, '[%s]' % (_vd if _vd else '000000')):
                                 prob.append('DELETE %s left the entry in its directory' % _vspec)
                 if name in RENAME_PAIRS and mode == 'crash':
-                    # the way back (review 65 C6c): the same RENAME again. A target entry that already points at the source's file ID is an interrupted rename: the run FINISHES it (no new
+                    # the way back (C6c): the same RENAME again. A target entry that already points at the source's file ID is an interrupted rename: the run FINISHES it (no new
                     # version). Once the old entry is gone (or the rename completed) the source no longer exists: the run is refused and the image is unchanged (for a rename that changes
                     # only the case the name is still found: "already named", the image unchanged unless the header still has the old spelling: then it is finished).
                     old_k, new_k = (x % ctx_op for x in RENAME_PAIRS[name])
@@ -843,7 +843,7 @@ def main():
                             prob.append('the RENAME run again after the old entry was removed changed the image')
                         prob += ['after the RENAME run again, checker: ' + b for b in badr]
                 if name in INDEX_OPS:
-                    # the first change of any kind repairs an interrupted growth, not only a create (review 28 a): a
+                    # the first change of any kind repairs an interrupted growth, not only a create: a
                     # relabel, then the checker must show nothing of the transient
                     trial3 = os.path.join(WORK, 'trial3.img')
                     shutil.copyfile(trial, trial3)
@@ -853,7 +853,7 @@ def main():
                         prob.append('SET VOLUME/LABEL after the fault failed: ' + outl.strip()[:120])
                     prob += ['after SET VOLUME/LABEL, checker: ' + b for b in badl]
                 if name == 'setfile_owner_ext':
-                    # an owner change on a file with extension headers writes the extension headers first and the primary header last (CORPUS 56.2: VMS changes
+                    # an owner change on a file with extension headers writes the extension headers first and the primary header last (VMS changes
                     # the owner in every header): whatever write was the last one done, a primary header that shows the new owner means every extension header
                     # shows it too, and every header's checksum is right
                     import ext_headers

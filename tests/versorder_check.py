@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 """versorder_check.py - a name whose versions are stored OUT OF ORDER (;1 ;2 ;3 in the directory record: written by another tool or damaged; ods2v2 and VMS never write it), H1 of
-review 50, settled by CORPUS 66.4 (VMS V8.4 and VAX V7.3, ODS-2 and ODS-5, the images fe-h1-2 and fe-h1-5). VMS follows the STORED order everywhere:
+settled (VMS V8.4 and VAX V7.3, ODS-2 and ODS-5, the images fe-h1-2 and fe-h1-5). VMS follows the STORED order everywhere:
   * TYPE with no version, ;0 and ;-1 take the first and the second entry as stored (not the highest numbers); DIRECTORY lists in stored order;
   * DELETE with no version is refused (%DELETE-E-DELVER); PURGE keeps the FIRST STORED entry; SET FILE with no version changes the first stored;
   * ANALYZE says %ANALDISK-W-BAD_VERSORDER "version ordering incorrect" and ANALYZE/REPAIR changes nothing.
@@ -155,7 +155,7 @@ def timed(img, cmd):
 
 
 def big_case(work):
-    """review 66 S3: the order of a name is judged once, not once for each of its entries: a name with 4,000 versions (PURGE and SET FILE ;* went from 0.04 s to 5.2 s and a refusal took 85 s when it was
+    """the order of a name is judged once, not once for each of its entries: a name with 4,000 versions (PURGE and SET FILE ;* went from 0.04 s to 5.2 s and a refusal took 85 s when it was
     judged for every entry). Generous bounds, not a benchmark: 3 s for the healthy name and for the refusal (the first measure on this host: 0.03 to 0.1 s)."""
     img = os.path.join(work, 'big.img')
     rc, out = run([INIT, img, '20000', '--structure=2', '--maxfiles=6000', '--label=BIGNAME'])
@@ -208,7 +208,7 @@ def main():
             kind = 'ODS-%d' % level
             base = build(work, level)
             t = lambda s: '%s %s' % (kind, s)
-            # reads follow the stored order, as VMS does (CORPUS 66.4)
+            # reads follow the stored order, as VMS does
             img = fresh(base, work, 'r')
             check(t('TYPE X.TXT (no version) shows the FIRST STORED entry'), 'X VERSION 1', first_line(ods2(img, 'TYPE [D]X.TXT')[1]))
             check(t('TYPE X.TXT;0 shows the first stored entry'), 'X VERSION 1', first_line(ods2(img, 'TYPE [D]X.TXT;0')[1]))
@@ -227,10 +227,10 @@ def main():
                 h0 = sha(img)
                 rc, out = ods2(img, cmd)
                 check(t('%s is refused (versions out of order: BAD_VERSORDER) and the image is unchanged' % desc), (True, h0), (refused(out), sha(img)))
-                # review 66 S1: the refused name is not then reported missing or "nothing purged"
+                # the refused name is not then reported missing or "nothing purged"
                 check(t('%s: after the refusal no SEARCHFAIL, FNF or NOFILPURG for the same name' % desc), [], [w for w in ('SEARCHFAIL', 'FNF', 'NOFILPURG', 'not found', 'no files') if w in out])
                 if cmd.startswith('PURGE'):
-                    check(t('%s: PURGE takes no version, so the refusal points to DELETE name;n (review 66 S2)' % desc), True, 'DELETE name;n' in out and 'name a version' not in out)
+                    check(t('%s: PURGE takes no version, so the refusal points to DELETE name;n' % desc), True, 'DELETE name;n' in out and 'name a version' not in out)
             # an explicit version, or all versions, acts as it is told
             img = fresh(base, work, 'del2')
             rc, out = ods2(img, 'DELETE [D]X.TXT;2')
@@ -257,12 +257,12 @@ def main():
             h0 = sha(img)
             rc, out = ods2(img, 'COPY %s [D]X.TXT' % os.path.join(work, 'X1.txt'))
             check(t('COPY into X.TXT (a new version) is refused and the image is unchanged (it would be stored out of order)'), (True, h0), ('ILLCMD' not in out and 'ODS2-E' in out, sha(img)))
-            # review 66 F1: a version limit that would drop a version of a name stored out of order refuses the COPY even with a version typed (X ;1 ;2 ;3, limit 3: COPY f X.TXT;5 deleted ;1)
+            # a version limit that would drop a version of a name stored out of order refuses the COPY even with a version typed (X ;1 ;2 ;3, limit 3: COPY f X.TXT;5 deleted ;1)
             img = fresh(base, work, 'copylimit')
             h0 = sha(img)
             rc, out = ods2(img, 'COPY %s [D]X.TXT;5' % os.path.join(work, 'X1.txt'))
             check(t('COPY f X.TXT;5 with the limit 3 on X out of order is refused (BAD_VERSORDER, version limit) and the image is unchanged'), (True, True, h0), ('ILLCMD' not in out and refused(out), 'limit' in out, sha(img)))
-            # review 67 recheck: RENAME of another name onto an out-of-order name whose limit would drop a version is refused too (one function for COPY and RENAME: version_limit_drop)
+            # RENAME of another name onto an out-of-order name whose limit would drop a version is refused too (one function for COPY and RENAME: version_limit_drop)
             for cmd in ('RENAME [D]Z.TXT;1 [D]X.TXT;7', 'RENAME [D]Z.TXT;1 [D]X.TXT'):
                 img = fresh(base, work, 'renlimit')
                 h0 = sha(img)

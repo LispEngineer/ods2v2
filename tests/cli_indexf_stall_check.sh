@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_indexf_stall_check.sh - INDEXF.SYS must always be able to grow (review 27 F1). A Format 2 retrieval pointer takes 6
+# cli_indexf_stall_check.sh - INDEXF.SYS must always be able to grow. A Format 2 retrieval pointer takes 6
 # bytes (a piece of more than 256 blocks, or above LBN 4,194,304); the map area of an ODS-2 header is 310 bytes = 51 x 6 + 4.
 # A header filled with them ended with 4 bytes left, the pre-check let the growth through, the pointer did not fit, and no
 # extension header was made after a failed append: every later create failed for good, with free space and free file
@@ -84,7 +84,7 @@ out=$(ODS2_TEST_INDEXF=step=258,nomerge $FAULT "$img" "@$TMP/more.ods2" 2>&1)
 check "and keeps growing: 5,600 more files, none refused" "0" "$(echo "$out" | grep -c '%ODS2-E-')"
 check "stuck volume after the way out: ods5check clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 
-# the content of a file made while the index file takes its second attempt (review 28 F1): the first piece was zeroed in the
+# the content of a file made while the index file takes its second attempt: the first piece was zeroed in the
 # change's buffer, given back, and the buffered zeros were written over the new file's content at commit. Compared byte for
 # byte, on the stuck volume (the pointer does not fit) and with one-block pieces on cluster factor 1 (no slot for the header)
 python3 -I - "$TMP" <<'PY'
@@ -113,7 +113,7 @@ check "cluster factor 1, the index file growing one block at a time: 300 one-blo
 check "... and ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 
 # a slot beyond EFBLK that holds INDEXF.SYS's own extension header is never given to a new file, even when its index
-# bitmap bit is clear (review 27 F2 c: the second COPY after an interrupted growth wrote its header over it)
+# bitmap bit is clear (the second COPY after an interrupted growth wrote its header over it)
 img="$TMP/guard.img"
 $INIT "$img" 8192 --structure=2 --cluster=1 --maxfiles=1500 --label=GUARD >/dev/null 2>&1
 i=0
@@ -145,7 +145,7 @@ check "ODS-2: the extension header's slot is not given out: six more files, noth
 check "ODS-2: the extension header is still there (segment 1)" "1" "$(./ods2_dump_header "$img" "$E" 2>&1 | grep -c 'seg_num=1')"
 
 # an interrupted growth (the map holds more blocks than HIBLK says) is reported at mount, and the first change of any kind
-# repairs it: here a relabel (review 28 a)
+# repairs it: here a relabel
 img="$TMP/unfinished.img"
 $INIT "$img" 8192 --structure=2 --cluster=1 --maxfiles=1500 --label=UNFIN >/dev/null 2>&1
 i=0
@@ -172,7 +172,7 @@ check "mount says so (%ODS2-W-INDEXGROWTH)" "1" "$(./ods2 "$img" 'SHOW VOLUME' 2
 check "a relabel repaired it: ods5check clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 check "... and mount says nothing" "0" "$(./ods2 "$img" 'SHOW VOLUME' 2>&1 | grep -c 'W-INDEXGROWTH')"
 
-# a volume whose index file chain cannot be followed to its end is not written (review 27 N4), and still read
+# a volume whose index file chain cannot be followed to its end is not written, and still read
 i=0
 $INIT "$TMP/broken.img" 8192 --structure=2 --cluster=1 --maxfiles=1500 --label=BROKEN >/dev/null 2>&1
 while [ "$(chain_length "$TMP/broken.img")" -lt 1 ]; do
@@ -203,7 +203,7 @@ PY
 check "the volume with a lost extension header is mounted read-only (a COPY is refused)" "2 1" "$($FAULT "$TMP/broken.img" "COPY $TMP/empty.txt [000000]NOPE.TXT" 2>&1 | grep -c 'mounted read-only\|COPYERR' | tr '\n' ' ')$($FAULT "$TMP/broken.img" "COPY $TMP/empty.txt [000000]NOPE.TXT" 2>&1 | grep -c 'COPYERR')"
 check "... and it is still read" "1" "$(./ods2 "$TMP/broken.img" 'DIR [000000]G1.TXT' 2>&1 | grep -c 'G1.TXT')"
 
-# ods2v2 never makes an INDEXF.SYS extension header on its own (CORPUS 37: VMS V8.4 cannot use the layout; the code stays behind
+# ods2v2 never makes an INDEXF.SYS extension header on its own (VMS V8.4 cannot use the layout; the code stays behind
 # the hook). With the hook's `noext` the primary fills and the growth is refused with nothing written; a plain ods2 (no hook)
 # does not extend an index file that has extension headers
 python3 -I - "$TMP" <<'PY'
@@ -216,13 +216,13 @@ PY
 img="$TMP/noext.img"
 $INIT "$img" 8192 --structure=2 --cluster=1 --maxfiles=1500 --label=NOEXT >/dev/null 2>&1
 out=$(ODS2_TEST_INDEXF=step=2,nomerge,noext $FAULT "$img" "@$TMP/few.ods2" 2>&1)
-check "noext: the full primary map refuses to grow, with the reason (CORPUS 37)" "yes" "$(echo "$out" | grep -q 'does not write INDEXF.SYS extension headers' && echo yes || echo no)"
+check "noext: the full primary map refuses to grow, with the reason" "yes" "$(echo "$out" | grep -q 'does not write INDEXF.SYS extension headers' && echo yes || echo no)"
 check "noext: no extension header was made" "0" "$(chain_length "$img")"
 sum0=$(sha256sum "$img" | cut -d' ' -f1)
 ODS2_TEST_INDEXF=step=2,nomerge,noext $FAULT "$img" "COPY $TMP/empty.txt [000000]REFUSED.TXT" >/dev/null 2>&1
 check "noext: a refused COPY leaves the image byte for byte as it was (sha256)" "$sum0" "$(sha256sum "$img" | cut -d' ' -f1)"
 check "noext: ods5check clean after the refusals" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
-# the last 4 bytes of map buy a Format 1 piece as long as it can be (review 30 W1), not 2 blocks: the growth in 258-block
+# the last 4 bytes of map buy a Format 1 piece as long as it can be, not 2 blocks: the growth in 258-block
 # pieces (Format 2, 6 bytes) leaves 4 bytes, and the short piece that takes them is up to 256 blocks
 img="$TMP/w1.img"
 $INIT "$img" 120000 --structure=2 --cluster=1 --maxfiles=$((TOTAL + 2000)) --label=W1 >/dev/null 2>&1
@@ -263,11 +263,11 @@ check "a plain ods2 does not extend an index file that has extension headers (re
 check "... and the image is byte for byte as it was (sha256)" "$sumc" "$(sha256sum "$img" | cut -d' ' -f1)"
 check "... and no extension header was made or lost (chain $before)" "$before" "$(chain_length "$img")"
 check "... and ods5check is clean" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
-check "ods5check warns of an INDEXF.SYS extension header ods2v2 made (ODS-2; CORPUS 37)" "1" "$(env -u ODS5CHECK_ALLOW_ODS2V2_INDEXF_EXT python3 -I tests/ods5check.py "$TMP/chain0.img" 2>&1 | grep -c 'looks like one ods2v2 made')"
+check "ods5check warns of an INDEXF.SYS extension header ods2v2 made (ODS-2)" "1" "$(env -u ODS5CHECK_ALLOW_ODS2V2_INDEXF_EXT python3 -I tests/ods5check.py "$TMP/chain0.img" 2>&1 | grep -c 'looks like one ods2v2 made')"
 $INIT "$TMP/chain5.img" 8192 --structure=5 --cluster=1 --maxfiles=1500 --label=CHAIN5 >/dev/null 2>&1
 ODS2_TEST_INDEXF=step=2,nomerge $FAULT "$TMP/chain5.img" "@$TMP/few.ods2" >/dev/null 2>&1
 check "... and on ODS-5 (level 5 header behind a level 2.1 primary)" "1" "$(env -u ODS5CHECK_ALLOW_ODS2V2_INDEXF_EXT python3 -I tests/ods5check.py "$TMP/chain5.img" 2>&1 | grep -c 'looks like one ods2v2 made')"
-check "... as an ERROR with the VMS consequence (CORPUS 37/38)" "1" "$(env -u ODS5CHECK_ALLOW_ODS2V2_INDEXF_EXT python3 -I tests/ods5check.py "$TMP/chain0.img" 2>&1 | grep '^ERROR' | grep -c 'BUGCHECK UNXSIGNAL.*/NOWRITE')"
+check "... as an ERROR with the VMS consequence" "1" "$(env -u ODS5CHECK_ALLOW_ODS2V2_INDEXF_EXT python3 -I tests/ods5check.py "$TMP/chain0.img" 2>&1 | grep '^ERROR' | grep -c 'BUGCHECK UNXSIGNAL.*/NOWRITE')"
 check "ods2 says so at mount (%ODS2-W-INDEXEXT), ODS-2 read-write" "1" "$(./ods2 "$TMP/chain0.img" 'SHOW VOLUME' 2>&1 | grep -c 'W-INDEXEXT.*BUGCHECK UNXSIGNAL')"
 chmod 444 "$TMP/chain5.img"
 check "... and ODS-5, read-only (image not writable)" "1" "$(./ods2 "$TMP/chain5.img" 'SHOW VOLUME' 2>&1 | grep -c 'W-INDEXEXT.*BUGCHECK UNXSIGNAL')"

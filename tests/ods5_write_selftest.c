@@ -639,7 +639,7 @@ static void test_directory_revision(void)
     printf("PASS: an entry inserted in place leaves a directory's revision count and date alone (as VMS)\n");
 }
 
-/* Batch phvs2-w1 (OpenVMS VAX V7.3): a directory that ods2v2 made on ODS-2 with EOF block 1 / FFBYTE 2 passed that FFBYTE
+/* Batch vax73-w1 (OpenVMS VAX V7.3): a directory that ods2v2 made on ODS-2 with EOF block 1 / FFBYTE 2 passed that FFBYTE
    on to the directory VAX CREATE/DIRECTORY made inside it (EOF 2,2: BADIRECTORY). New directories have EOF 2/0 as VMS makes them,
    and writing into an old one puts its end-of-file right (count and date untouched). */
 static void test_directory_eof(void)
@@ -678,7 +678,7 @@ static void test_directory_eof(void)
     printf("PASS: a directory with the old EOF (block 1, byte 2) gets EOF block 2, byte 0 when written to; new directories have it\n");
 }
 
-/* The shape OpenVMS VAX V7.3 left in a directory it made inside an old ods2v2 one (batch phvs2-w1): EOF block 2 / byte 2, block 1 a
+/* The shape OpenVMS VAX V7.3 left in a directory it made inside an old ods2v2 one: EOF block 2 / byte 2, block 1 a
    valid empty block, block 2 all zeros. A write must put it right (EOF 2,0; block 2 zeros dropped) and a delete must leave block 1 with its
    end-of-records marker, never a zero block as the only block. */
 static void test_directory_eof_vax_damage(void)

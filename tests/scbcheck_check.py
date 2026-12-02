@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""scbcheck_check.py : ods5check checks the storage control block (BITMAP.SYS VBN 1) against the home block (review 57 item 4): the structure level and the cluster factor must be
+"""scbcheck_check.py : ods5check checks the storage control block (BITMAP.SYS VBN 1) against the home block: the structure level and the cluster factor must be
 the home block's, the volume size must not lie past the end of the image, the checksum word (the sum of words 0 to 254) must be right and the block-size field must be 1, as INITIALIZE
 writes it (every VMS-made SCB of the corpus; set_volume_geometry). VMS V7.3 answers a wrong SCB with %ANALDISK-W-CHKSCB, and neither ods5check nor SHOW VOLUME looked at these fields.
 For both levels and the clusters 1 and 8: a new volume is clean; each field made wrong in a copy (the checksum kept right except in its own case) is an ERROR that names the field; a
@@ -78,7 +78,7 @@ def main():
                          ('block-size field 0', lambda b: struct.pack_into('<I', b, 8, 0), True, 'block-size'),
                          ('volume size past the end of the image', lambda b: struct.pack_into('<I', b, 4, 16384 + 1000), True, 'volume size'),
                          ('a wrong checksum word', lambda b: struct.pack_into('<H', b, 510, struct.unpack_from('<H', b, 510)[0] ^ 0x00ff), False, 'checksum'),
-                         # review 59 S0: a volume size that is implausibly small (an SCB that says the volume is smaller than the data on it, or than its own file count)
+                         # a volume size that is implausibly small (an SCB that says the volume is smaller than the data on it, or than its own file count)
                          ('volume size 0', lambda b: struct.pack_into('<I', b, 4, 0), True, 'volume size'),
                          ('volume size 100 (smaller than the data on the volume)', lambda b: struct.pack_into('<I', b, 4, 100), True, 'volume size'))
                 for what, fn, keep, word in cases:
@@ -95,10 +95,10 @@ def main():
                 rc, o = run_check(img)
                 check('%s: a placeholder SCB (volume size all ones) is not an SCB error' % tag, [], [ln for ln in o.split('\n') if ln.startswith('ERROR') and 'SCB' in ln])
         # the VMS-made volumes of the corpus stay clean
-        c = os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/ods5-cli'))
-        d = os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/ods5-vms3/wo'))
-        for img in (os.path.join(c, 'asim12-ods2t-20261108.img'), os.path.join(c, 'asim12-ods5t-20261108.img'), os.path.join(c, 'asim6-ods2t6-20261108.img'),
-                    os.path.join(d, 'img', 'phvs2-copy-2.img'), os.path.join(d, 'a5', 'img', 'asim5-copy-5.img')):
+        c = os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/vms-evidence'))
+        d = os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/vms-evidence/wo'))
+        for img in (os.path.join(c, 'alpha84-ods2.img'), os.path.join(c, 'alpha84-ods5.img'), os.path.join(c, 'alpha732-ods2.img'),
+                    os.path.join(d, 'vax73', 'img', 'vax73-copy-2.img'), os.path.join(d, 'alpha84', 'img', 'alpha84-copy-5.img')):
             if not os.path.exists(img):
                 print('SKIP: %s not found' % img)
                 continue

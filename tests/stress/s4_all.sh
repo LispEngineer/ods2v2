@@ -5,7 +5,7 @@
 # then, if UP2_ODS2 and UP2_REV are set, the batch made with the upstream-based build (s4_up2.py) and its bundle.
 # Run from anywhere; it works in the project root. Hours of work and many GB of disk.
 #
-#   S4_HOME   scratch and results (default $HOME/tmp/ods5-stress; results in $S4_HOME/results/s4-REV, images and bundles in
+#   S4_HOME   scratch and results (default $HOME/tmp/stress; results in $S4_HOME/results/s4-REV, images and bundles in
 #             $S4_HOME/vms-REV and $S4_HOME/s4-bundle-REV.zip, work in $S4_HOME/work)
 #   REV       the revision label of the build under test (default: git rev-parse --short HEAD)
 #   UP2_ODS2  ods2 binary of the upstream-based build for the second batch (optional; with UP2_READ, the reader binary,
@@ -13,7 +13,7 @@
 #   S4_SCOPE  command that limits memory (default: systemd-run --user --scope with MemoryMax=6G, if available; "" for none)
 set -e
 cd "$(dirname "$0")/../.."
-S4_HOME=${S4_HOME:-$HOME/tmp/ods5-stress}
+S4_HOME=${S4_HOME:-$HOME/tmp/stress}
 mkdir -p "$S4_HOME/tmp"
 export TMPDIR="$S4_HOME/tmp"
 REV=${REV:-$(git rev-parse --short HEAD)}

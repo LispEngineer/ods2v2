@@ -87,8 +87,7 @@ static size_t record_name_utf8(const uint8_t *rec, char *out, size_t cap)
 /* Is the record at `pos` (its size word is neither the end marker nor zero) well formed and entirely inside
    the block? Size word, a name of at least one byte, its padding, and then a whole number of 8-byte version
    entries (at least one): the layout every VMS-written record has. The name count and the size word are
-   fields of a block that may be damaged, so nothing reads a record's name before this passes (review 6,
-   finding 3: a name count of 255 near the end of a block read 250 bytes past it). */
+   fields of a block that may be damaged, so nothing reads a record's name before this passes (a name count of 255 near the end of a block read 250 bytes past it). */
 static bool record_ok(const uint8_t *block, size_t pos, size_t block_size)
 {
     size_t size, total, namecount, padded;

@@ -1,12 +1,12 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_filehdr_check.sh - the header of a user file as VMS writes it (follow-up b; the fields already measured, CORPUS 49, 52 and the VMS-made ODS-2 images of ods5-cli's corpus):
+# cli_filehdr_check.sh - the header of a user file as VMS writes it (follow-up b; the fields already measured and the VMS-made ODS-2 images of ods5-cli's corpus):
 #   * RECPROT 0 (VMS: all 2,644 user files of the VMS-made ODS-2 images on VAX V7.3, V7.3-2 and V8.4; only the reserved files carry 0xFE00);
 #   * no CONTIG (FILECHAR 0x80) on a file (none of those files has it, 225 of them in one piece; a directory is 0x2080 and keeps CONTIG);
 #   * "Highest block written" = HIBLK + 1, the whole allocation, which ods2v2 writes or zero-fills (DCL-written files; ODS-5: ods2v2 already does it).
 # ods2v2 wrote RECPROT 0xFE00, CONTIG for a one-piece file and HIGHWATER 0 on ODS-2; ODS-5 already had the VMS values (the control, it passes). Written before the change
-# (tests first): it fails on ods5-dirhdr 35f59f8. The header is read by an independent reader (tests/dirhdr_fields.py). The reserved files are NOT changed (the guard here).
+# (tests first): it fails without the change. The header is read by an independent reader (tests/dirhdr_fields.py). The reserved files are NOT changed (the guard here).
 # Called by `make test`; run from the project root.
 
 TMP=samples/cli_filehdr_tmp

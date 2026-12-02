@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""mpoffset_check.py - ods5check's rule for the map offset of an ODS-5 primary header (CORPUS 67.5, V8.4): the map starts AT OR ABOVE what the name needs (a long name renamed to a short one
+"""mpoffset_check.py - ods5check's rule for the map offset of an ODS-5 primary header (V8.4): the map starts AT OR ABOVE what the name needs (a long name renamed to a short one
 keeps its MPOFFSET: the ident area keeps its length and the name field is zero-filled to its end); BELOW it is an error, and so is anything but zeros in the slack. The files here are made
 by ods2v2 (a 62-byte name renamed to a short one by ods2 RENAME is the real case: tests/rename_check.py n1, n3) and patched on the image. Run from the project root."""
 import os

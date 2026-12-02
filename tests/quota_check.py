@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""quota_check.py - a volume with ACTIVE disk quotas is not written (CORPUS 71/72: VMS marks quotas active ONLY by the existence of [000000]QUOTA.SYS; there is no home-block flag, DISKQUOTA DISABLE
+"""quota_check.py - a volume with ACTIVE disk quotas is not written (VMS marks quotas active ONLY by the existence of [000000]QUOTA.SYS; there is no home-block flag, DISKQUOTA DISABLE
 changes nothing on disk, and MOUNT enables quotas whenever the file exists). ods2v2 does not keep QUOTA.SYS, so a write would leave its usage figures wrong. Every write is refused unless --ignore-quota
 is given; reads are unaffected; QUOTA.SYS itself is never deleted, renamed, linked or given a new version (even with the override: VMS refuses a DELETE while quotas are active). At ODS-2, ODS-5 and
 ODS-5 HARDLINKS. The quota volume is made by a host patch (tests/quota_volume.py): ods2v2 makes a file QUOTX.SYS in [000000] and the directory record's name is changed to QUOTA.SYS in place (a

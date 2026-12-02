@@ -28,7 +28,7 @@
  * 1, version 1 goes. ods2v2 wrote 1 for every entry, so a COPY or an edit of one of its files on VMS silently deleted
  * version 1 (seen on a physical VAX, OpenVMS V7.3: README.TXT;1 purged by COPY README.TXT;1 README.TXT;2, which left
  * its aliases dangling; reproduced on V7.3 and V8.4 with batch "vlimit"). Every user file of every VMS-made volume
- * examined (V7.3, V7.3-2, V8.4; AXP1SYS: 40,000 entries) has 32767, or the default version limit of its directory
+ * examined (V7.3, V7.3-2, V8.4; a VMS-made Alpha system disk: 40,000 entries) has 32767, or the default version limit of its directory
  * (the directory's FAT$W_VERSIONS) when that is set, and a directory made in one with a default carries it too.
  * So: new entries get 32767 or the parent's default, a new directory header gets the parent's default (a file's
  * header 0), and ods2_set_entry_version_limit() changes the entries of one name (for volumes written before). */

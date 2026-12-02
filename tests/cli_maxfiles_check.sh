@@ -1,10 +1,10 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_maxfiles_check.sh - ods2_init clips --maxfiles the way VMS INITIALIZE clips /MAXIMUM_FILES (review 61 F1): to blocks / (cluster + 1) (CORPUS 38: "INITIALIZE clips
+# cli_maxfiles_check.sh - ods2_init clips --maxfiles the way VMS INITIALIZE clips /MAXIMUM_FILES: to blocks / (cluster + 1) ("INITIALIZE clips
 # /MAXIMUM_FILES to blocks/2: 2,048 for 4,096 blocks, 4,096 for 8,192" at cluster 1; the same family as the default, blocks / (2 * cluster + 2)), with a note, so that a volume of
-# ods2v2's own making never has more files than blocks (ods5check refuses an SCB volume size smaller than the home block's maximum file count: review 59 S0). Only the blocks bound is
-# enforced (review 61 recheck: VMS ran the battery's a6-cluBIG, cluster 2048, with 2,000 files on five versions, though INITIALIZE itself clips to blocks / (cluster + 1): CORPUS 62); between blocks / (cluster + 1) and blocks the count is kept and a
+# ods2v2's own making never has more files than blocks (ods5check refuses an SCB volume size smaller than the home block's maximum file count). Only the blocks bound is
+# enforced (VMS ran the battery's a6-cluBIG, cluster 2048, with 2,000 files on five versions, though INITIALIZE itself clips to blocks / (cluster + 1)); between blocks / (cluster + 1) and blocks the count is kept and a
 # note says what VMS INITIALIZE would allow; the floor of 64 is noted with the number written. --maxfiles-over-limit keeps even a count above the blocks. Called by `make test`; run from the project root.
 INIT=./ods2_init
 TMP=${TMPDIR:-samples}/maxfiles_check.$$
@@ -36,7 +36,7 @@ for level in 2 5; do
     img="$TMP/j$level.img"; out=$($INIT "$img" 40000000 --structure=$level --cluster=2048 --maxfiles=20000000 --maxfiles-over-limit 2>&1)
     check "ODS-$level --maxfiles=20000000 --maxfiles-over-limit: still clipped to 16711679 (the most a file number allows), and the note does not say the option keeps it" "16711679 1 0" "$(maxfiles "$img") $(echo "$out" | grep -c 'does not lift this') $(echo "$out" | grep -c 'over-limit keeps it')"
     img="$TMP/k$level.img"; out=$($INIT "$img" 40000000 --structure=$level --cluster=2048 --maxfiles=50000000 2>&1)
-    check "ODS-$level --maxfiles=50000000 on 40000000 blocks, no option (above the blocks AND above 16711679): written 16711679, and the note does not say the option keeps it (review 61 nit)" "16711679 1 0" "$(maxfiles "$img") $(echo "$out" | grep -c 'does not lift this') $(echo "$out" | grep -c 'over-limit keeps it')"
+    check "ODS-$level --maxfiles=50000000 on 40000000 blocks, no option (above the blocks AND above 16711679): written 16711679, and the note does not say the option keeps it (nit)" "16711679 1 0" "$(maxfiles "$img") $(echo "$out" | grep -c 'does not lift this') $(echo "$out" | grep -c 'over-limit keeps it')"
     img="$TMP/l$level.img"; out=$($INIT "$img" 8192 --structure=$level --maxfiles=5000 2>&1)
     check "ODS-$level the note says exactly what was measured (clusters 1, 3, 8 and 16, 8,192 and 16,384 blocks, ODS-5 on V8.4 only), not 'clusters 1 to 16'" "1 0" "$(echo "$out" | grep -c 'clusters 1, 3, 8 and 16 on 8,192 and 16,384 blocks.*ODS-5 on Alpha V8.4 only') $(echo "$out" | grep -c 'clusters 1 to 16')"
     img="$TMP/h$level.img"; out=$($INIT "$img" 8192 --structure=$level --maxfiles=10 2>&1)

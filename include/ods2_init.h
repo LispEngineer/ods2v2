@@ -68,8 +68,8 @@ void ods2_init_geometry(uint64_t blocks, uint32_t *sectors, uint32_t *tracks);
 ods2_result_t ods2_initialize(const char *path, const ods2_init_options_t *opt);
 
 /* The most files VMS INITIALIZE allows on a volume of this many blocks and this cluster factor (0 = the default for the size): floor(blocks / (cluster + 1)), at most 16,711,679.
-   Measured: at cluster 1 (blocks / 2: 2,048 for 4,096 blocks, 4,096 for 8,192: CORPUS 38) and on Alpha V8.4 (ODS-2 and ODS-5) and VAX V7.3 (ODS-2 only), at clusters 1, 3, 8 and 16 on 8,192 and
-   16,384 blocks, with /MAXIMUM_FILES=16000000 and no message (CORPUS 62 and 64); the same family as the default count, blocks / (2 * cluster + 2). But VMS still reads and writes a volume above it (the
+   Measured: at cluster 1 (blocks / 2: 2,048 for 4,096 blocks, 4,096 for 8,192) and on Alpha V8.4 (ODS-2 and ODS-5) and VAX V7.3 (ODS-2 only), at clusters 1, 3, 8 and 16 on 8,192 and
+   16,384 blocks, with /MAXIMUM_FILES=16000000 and no message; the same family as the default count, blocks / (2 * cluster + 2). But VMS still reads and writes a volume above it (the
    battery's a6-cluBIG, cluster 2048, 262,144 blocks, 2,000 files, on five versions), so ods2_initialize does not clip to it: it clips at the blocks, and the tool says that VMS
    INITIALIZE would not allow the count. */
 uint32_t ods2_init_max_files_limit(uint64_t blocks, unsigned cluster);
@@ -81,12 +81,12 @@ uint32_t ods2_init_max_files_written(const ods2_init_options_t *opt);
 /* The smallest cluster factor VMS INITIALIZE takes for a volume of this many blocks: ceil(blocks / (65535 x 4096)), so that the
    storage bitmap (one bit per cluster, 4096 per block, not counting the SCB block in front of it in BITMAP.SYS) is at most
    65,535 blocks: HP's formula as written (DCL Dictionary, INITIALIZE /CLUSTER_SIZE). VAX V7.3 INITIALIZE of 2^31-16 blocks, of the
-   values tried: 1, 2, 4 and 8 refused, 9-16 accepted (11 not tried), 17 and up refused (CORPUS 40.1; the lower bound rests on one
+   values tried: 1, 2, 4 and 8 refused, 9-16 accepted (11 not tried), 17 and up refused (the lower bound rests on one
    disk size); only the lower bound is enforced, the upper one has no explanation and is the VAX's alone (V7.3-2 accepted 16 to
-   8,192 on that size, CORPUS 35.3; VMS-initialized volumes with clusters 9-16 and ods2v2's cluster-16 volume of that size mounted
+   8,192 on that size; VMS-initialized volumes with clusters 9-16 and ods2v2's cluster-16 volume of that size mounted
    on the VAX).
-   1 for a small volume. V8.4, V7.3-2 and VAX V7.3 refuse to mount a volume with less (%MOUNT-F-FILESTRUCT, CORPUS 41, 43); the same
-   size with the minimum cluster mounts (41.1, 43). */
+   1 for a small volume. V8.4, V7.3-2 and VAX V7.3 refuse to mount a volume with less (%MOUNT-F-FILESTRUCT); the same
+   size with the minimum cluster mounts. */
 unsigned ods2_init_min_cluster(uint64_t blocks);
 
 #endif /* ODS2_INIT_H */

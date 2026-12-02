@@ -45,7 +45,7 @@
 typedef struct {
     FILE          *fp;
     bool           writable;
-    const ods2_fid_t *create_protect;  /* files a multi-file command (IMPORT) has created: a version-limit prune of one of them by a later create is refused (review 77 O1); see ods2_set_create_protect */
+    const ods2_fid_t *create_protect;  /* files a multi-file command (IMPORT) has created: a version-limit prune of one of them by a later create is refused; see ods2_set_create_protect */
     unsigned       ncreate_protect;
     bool           quota_known;        /* the lookup of [000000]QUOTA.SYS was made (it cannot appear during a session: ods2v2 refuses to make it) */
     unsigned       quota_number;       /* its file number, 0 when there is none */
@@ -103,14 +103,14 @@ ods2_result_t ods2_mount(const char *path, ods2_volume_t *vol);
    that's INITIALIZE's job, deliberately out of scope here). */
 ods2_result_t ods2_mount_write(const char *path, ods2_volume_t *vol);
 
-/* Disk quotas (CORPUS 71/72): VMS marks quotas ACTIVE only by the existence of [000000]QUOTA.SYS (no home block flag; DISKQUOTA DISABLE changes nothing on disk, and MOUNT enables quotas whenever the
+/* Disk quotas: VMS marks quotas ACTIVE only by the existence of [000000]QUOTA.SYS (no home block flag; DISKQUOTA DISABLE changes nothing on disk, and MOUNT enables quotas whenever the
    file exists). ods2v2 does not keep that file, so any write would leave its usage figures wrong (VMS charges the owner of every file made, deleted or changed). ods2_mount_write() therefore FAILS on such a
    volume, with a message (ODS2_QUOTA_ACTIVE_TEXT is in it) that says why, names the override and advises DISKQUOTA REBUILD on VMS afterwards. ods2_mount_write_opts() with ODS2_MOUNT_IGNORE_QUOTA mounts it
    for write anyway. Reads (ods2_mount) are unaffected. Whatever the flag, QUOTA.SYS itself is never deleted, renamed, linked to or given a new version, and no entry of that name is made in the master
    directory (VMS refuses a DELETE of it while quotas are active). */
 #define ODS2_MOUNT_IGNORE_QUOTA 1u
 #define ODS2_QUOTA_ACTIVE_TEXT "disk quotas are active"
-/* ... and when the master directory cannot be read to the end, so that nothing can be said about QUOTA.SYS (review 74 F1: the guard fails closed; ODS2_MOUNT_IGNORE_QUOTA overrides this too): */
+/* ... and when the master directory cannot be read to the end, so that nothing can be said about QUOTA.SYS (the guard fails closed; ODS2_MOUNT_IGNORE_QUOTA overrides this too): */
 #define ODS2_QUOTA_UNKNOWN_TEXT "could not be read to look for [000000]QUOTA.SYS"
 ods2_result_t ods2_mount_write_opts(const char *path, ods2_volume_t *vol, unsigned flags);
 /* True when [000000]QUOTA.SYS exists on the volume (any version): quotas are active. */
@@ -191,15 +191,15 @@ ods2_result_t ods2_lookup_name_version(ods2_volume_t *vol, const uint8_t *dir_he
                                         const char *name, int version,
                                         ods2_fid_t *fid_out, uint16_t *version_out);
 
-/* RENAME in one directory (PLAN_WRITE_OPS item 5, step 1; CORPUS 65 and 66; the design: RENAME-PROPOSAL.md, review 65). The file the source entry names (src_version: >0 that version, 0 the
+/* RENAME in one directory (PLAN_WRITE_OPS item 5, step 1; the design: RENAME-PROPOSAL.md). The file the source entry names (src_version: >0 that version, 0 the
    highest, <0 relative; the stored order is followed and a name out of order is refused unless a version is named: H1) gets the name dst_name. dst_version: 0 = none given: the new version is
-   1 for a name that is new and one above the highest for a name that exists (CORPUS 66.2: the source's version is never kept); >0 = that version, refused with "...DUPFILENAME" when
+   1 for a name that is new and one above the highest for a name that exists (the source's version is never kept); >0 = that version, refused with "...DUPFILENAME" when
    it exists. The target is the same entry (the same name and version): nothing is written (info->same; VMS bumps the revision and the date, ods2v2 does not). A target that differs only in
    case (ODS-5): the record's name bytes are replaced in place (info->case_only). A target entry that already names the source's file is an interrupted rename: it is finished, not
    repeated (info->resumed). The header: name, revision +1, the level's date (ODS-2 revision date; ODS-5 attribute change date) when the entry is the file's primary one or the header names
-   no entry (back link 0: adopted, name and back link set); an alias entry leaves the header alone; the extension headers are never touched (CORPUS 66.2). The version limit of the target name
-   removes the lowest version as COPY does (CORPUS 66.1). Order of the writes (HEADER FIRST): the header (name, back link, revision, date; link count + 1 on HARDLINKS), the new entry, the old entry removed, link count - 1: one name or two at every
-   stop, never none; the header's back link names the target directory from the first write on (CORPUS 68.3, 69). Refused, the volume unchanged: a directory (step 3), a reserved file, an entry that is an alias of a directory... dst_dir_number may be another directory of the volume (step 2; info->moved): the
+   no entry (back link 0: adopted, name and back link set); an alias entry leaves the header alone; the extension headers are never touched. The version limit of the target name
+   removes the lowest version as COPY does. Order of the writes (HEADER FIRST): the header (name, back link, revision, date; link count + 1 on HARDLINKS), the new entry, the old entry removed, link count - 1: one name or two at every
+   stop, never none; the header's back link names the target directory from the first write on. Refused, the volume unchanged: a directory (step 3), a reserved file, an entry that is an alias of a directory... dst_dir_number may be another directory of the volume (step 2; info->moved): the
    entry goes there, the header's back link with it; an alias entry (the header names another directory or name) moves with the header untouched. */
 typedef struct {
     uint16_t version;          /* the version the file has now */
@@ -215,28 +215,28 @@ typedef struct {
     unsigned deepest_names;    /* a directory moved: the number of names in the path of the deepest directory below it now (an ODS-2 path of more than 8 names cannot be opened by OpenVMS VAX) */
 } ods2_rename_info_t;
 /* The name `name` of directory `dir_file_number` as the directory STORES it (on an ODS-5 volume the first stored spelling: lower.txt stays lower.txt however it was typed), for a command that fills in what a
-   new name leaves out (RENAME [Y]N takes the type of the source: review 69 recheck R2). Fails when the directory has no such name. `out` holds at least ODS5_MAX_LITERAL_NAME + 8 bytes. */
+   new name leaves out (RENAME [Y]N takes the type of the source). Fails when the directory has no such name. `out` holds at least ODS5_MAX_LITERAL_NAME + 8 bytes. */
 ods2_result_t ods2_stored_name(ods2_volume_t *vol, unsigned dir_file_number, const char *name, char *out, size_t out_n);
 
 /* ods2_rename() for a command that has resolved the new directory by names: `via` lists the whole file IDs of the directories that path passed through (the master directory not counted; the target itself
    last). A DIRECTORY is not moved under itself: the typed path (`via`), the back-link chain of the target and the directories below the source are all compared with the source's whole file ID
-   (review 65 C4 and 71 C1): -RMS-E-IDR, nothing written. NULL/0: the path is not known (the other two checks still run). */
+   -RMS-E-IDR, nothing written. NULL/0: the path is not known (the other two checks still run). */
 ods2_result_t ods2_rename_ex(ods2_volume_t *vol, unsigned src_dir_number, const char *src_name, int src_version,
                              unsigned dst_dir_number, const char *dst_name, int dst_version, const ods2_fid_t *via, unsigned nvia, ods2_rename_info_t *info);
 ods2_result_t ods2_rename(ods2_volume_t *vol, unsigned src_dir_number, const char *src_name, int src_version,
                           unsigned dst_dir_number, const char *dst_name, int dst_version, ods2_rename_info_t *info);
-/* ods2_rename_ex() for a command that renames SEVERAL files (RENAME with wildcards, review 77): `protect` lists the whole file IDs of every file the command renames (the whole match list). A version-limit
+/* ods2_rename_ex() for a command that renames SEVERAL files (RENAME with wildcards): `protect` lists the whole file IDs of every file the command renames (the whole match list). A version-limit
    prune whose victim is a file in that set is REFUSED for this file, before any write (the per-file transaction leaves the volume unchanged), whatever the command's own simulation expected: a file the
    command renames is never deleted by the command. (No HARDLINKS exemption: a link count can be one too high after a stopped rename.) NULL/0: no file is protected. */
 ods2_result_t ods2_rename_protect(ods2_volume_t *vol, unsigned src_dir_number, const char *src_name, int src_version,
                                   unsigned dst_dir_number, const char *dst_name, int dst_version, const ods2_fid_t *via, unsigned nvia,
                                   const ods2_fid_t *protect, unsigned nprotect, ods2_rename_info_t *info);
 /* Files made by the command now running (IMPORT/NEW_VERSION): a create that would delete one of these files by the version limit of its name is REFUSED for that file (nothing is written; the message says
-   so), whatever the command expected (review 77 O1: three host files that fold to one name, default limit 1, used to leave only the last, in silence). The array is not copied: keep it valid while it is set; NULL/0 clears. */
+   so), whatever the command expected (three host files that fold to one name, default limit 1, used to leave only the last, in silence). The array is not copied: keep it valid while it is set; NULL/0 clears. */
 void ods2_set_create_protect(ods2_volume_t *vol, const ods2_fid_t *fids, unsigned n);
 /* Are the versions of `name` stored newest first (descending), across all the records of the name? *in_order_out is false when two neighbouring entries of the name
    are not descending. A directory in that state is damaged or written by another tool (ods2v2 and VMS never write it). VMS follows the STORED order for every version form
-   (CORPUS 66.4: ;0, TYPE and PURGE take the first stored entry, DELETE with no version is refused, ANALYZE says BAD_VERSORDER): the lookup does too. A command that CHANGES
+   (0, TYPE and PURGE take the first stored entry, DELETE with no version is refused, ANALYZE says BAD_VERSORDER): the lookup does too. A command that CHANGES
    something on a name that is not in order should refuse unless it names an explicit version (the commands of ods2 do: DELETE, SET FILE, PURGE; RENAME). A name that does
    not exist is "in order". */
 ods2_result_t ods2_name_versions_in_order(ods2_volume_t *vol, const uint8_t *dir_header, const char *name, bool *in_order_out);
@@ -464,12 +464,12 @@ bool ods2_image_short(ods2_volume_t *vol, char *msg, size_t cap);
 
 /* True when INDEXF.SYS's last growth was interrupted between its writes: its map holds more blocks than FH2$L_HIBLK says, or a
    file number is marked in use beyond what the map covers. Nothing is lost; the first change made through a write mount
-   repairs it (one header write, and the stray bit), and `ods5check` reports it until then (review 28 a). */
+   repairs it (one header write, and the stray bit), and `ods5check` reports it until then. */
 bool ods2_indexf_growth_unfinished(ods2_volume_t *vol);
 
 /* True when INDEXF.SYS has an extension header that looks like one ods2v2 wrote (e0bad43 and earlier test builds): the map at word
    100 on an ODS-2 volume (VMS-made ones have it at word 50), or a level 5 header behind a level 2.1 primary. OpenVMS V8.4
-   crashes (BUGCHECK UNXSIGNAL, CORPUS 37/38) on the first file creation on such a volume; reading is safe. A heuristic: no
+   crashes (BUGCHECK UNXSIGNAL) on the first file creation on such a volume; reading is safe. A heuristic: no
    VMS-made extension header of INDEXF.SYS has been seen, and if VMS made one like that this is wrong. */
 bool ods2_indexf_ext_looks_ods2v2(ods2_volume_t *vol);
 
@@ -598,7 +598,7 @@ ods2_result_t ods2_create_file_source(ods2_volume_t *vol, const uint8_t *parent_
  * name keeps the case first stored. A version above 32767 (a plain create after ;32767 too) fails with %RMS-E-CRE and %SYSTEM-W-BADFILEVER.
  * The entry's version limit is enforced as part of the create, in VMS's order: the new file is made from space and a header slot that were free
  * before the change began, then the oldest version is removed, in the same all-or-nothing change; a name with more versions than its limit
- * is NOT refused: exactly one version, the lowest, goes (CORPUS 49.9). The new version takes the owner and protection of the highest one.
+ * is NOT refused: exactly one version, the lowest, goes. The new version takes the owner and protection of the highest one.
  * *version_out (if not NULL) gets the version made, name_out (if not NULL; at least ODS5_MAX_LITERAL_NAME + 8 bytes) the name as stored
  * (UTF-8; on an existing name the case first stored). Everything else is as ods2_create_file_source(). */
 #define ODS2_NEWVER_REFUSE (-1)
@@ -644,7 +644,7 @@ ods2_result_t ods2_set_entry_version_limit(ods2_volume_t *vol, unsigned dir_file
  * changes; *changed is 1 if it did, 0 if it needed nothing (another format, MRS 0 and LRL enough). */
 ods2_result_t ods2_set_stream_record_sizes(ods2_volume_t *vol, ods2_fid_t fid, unsigned *changed);
 
-/* SET FILE/PROTECTION and /OWNER_UIC for the file `fid` (CORPUS 49.4): `what` is ODS2_SETSEC_PROT and/or ODS2_SETSEC_OWNER. `prot` is the whole FH2$W_FILEPROT
+/* SET FILE/PROTECTION and /OWNER_UIC for the file `fid`: `what` is ODS2_SETSEC_PROT and/or ODS2_SETSEC_OWNER. `prot` is the whole FH2$W_FILEPROT
  * word (a set bit denies: R 1, W 2, E 4, D 8 for system in bits 0-3, owner 4-7, group 8-11, world 12-15); the owner is [group,member] (numbers, not names).
  * The primary header is rewritten in one block; the revision number goes up by 1 on every success, the revision date (level 2 header) or the attribute
  * change date (level 5 header) is the time of the change; the checksum is made again. Refused: the owner of a reserved file. */
@@ -704,7 +704,7 @@ typedef struct {
     int      kept;
     bool     link_removed;    /* a HARDLINKS volume: one link of a file with others was removed, the file stays */
     bool     dir_link;        /* ... and the file is a directory (an empty one: its count was above 1: if nothing else enters it, it is now in no directory) */
-    bool     no_entry_left;   /* the entry removed was not the one the header names, and the directory the header's back link names has no entry for the file now (a RENAME stopped after its header write, CORPUS 69): the file stays allocated in NO directory (VMS: ANALYZE says LOSTHEADER, /REPAIR puts it in SYSLOST) */
+    bool     no_entry_left;   /* the entry removed was not the one the header names, and the directory the header's back link names has no entry for the file now (a RENAME stopped after its header write): the file stays allocated in NO directory (VMS: ANALYZE says LOSTHEADER, /REPAIR puts it in SYSLOST) */
     bool     name_differs;
     char     primary_name[ODS5_MAX_LITERAL_NAME + 8];
     uint16_t primary_version;

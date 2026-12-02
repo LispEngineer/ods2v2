@@ -23,12 +23,12 @@
  */
 
 /* ods2_dirsearch_selftest.c - the search of a large directory by halving its blocks (LARGE_VOLUMES.md 8), with names that
- * have many versions, inserted so that the versions of a name run across records and blocks (review 27 T2:
- * ods2v2's CLI makes version 1 only, so the CLI test could not show this). Every (name, version) is looked up and must give
+ * have many versions, inserted so that the versions of a name run across records and blocks
+ * (ods2v2's CLI makes version 1 only, so the CLI test could not show this). Every (name, version) is looked up and must give
  * the FID that was inserted; versions 0, -1 and -5 select the highest, the next and the fifth below it; names and versions
  * that are not there are not found; the count of entries listed is the count inserted. Then two of the directory's blocks are
  * swapped (a directory that is not in order: damage, another tool) and an insert of a name and version that exists is
- * refused, not added twice (review 27 N5). ODS-2 and ODS-5. */
+ * refused, not added twice. ODS-2 and ODS-5. */
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -73,7 +73,7 @@ static void copy_file(const char *from, const char *to)
 }
 
 /* Swaps two neighbouring records of one name in some block, so that two versions of it lie oldest first (what the insert
-   did before review 28 b). Returns true when a block was changed. */
+   did before). Returns true when a block was changed. */
 static bool swap_two_versions(ods2_volume_t *vol, const uint8_t *hdr, unsigned blocks)
 {
     unsigned b;
@@ -112,7 +112,7 @@ static void run(unsigned level)
     int count = 0;
 
     memset(&opt, 0, sizeof(opt));
-    opt.blocks = 80000; opt.label = "DSEARCH"; opt.level = level; opt.cluster = 1; opt.maxfiles = 40000;     /* 80,000 blocks: ods2_initialize clips a file count above the number of blocks (review 61 F1) */
+    opt.blocks = 80000; opt.label = "DSEARCH"; opt.level = level; opt.cluster = 1; opt.maxfiles = 40000;     /* 80,000 blocks: ods2_initialize clips a file count above the number of blocks */
     remove(DISK_PATH);
     assert(ods2_initialize(DISK_PATH, &opt).ok);
     assert(ods2_mount_write(DISK_PATH, &vol).ok);
@@ -159,7 +159,7 @@ static void run(unsigned level)
     assert(count >= NAMES * VERSIONS);                      /* plus the reserved files' entries */
     free(list);
 
-    /* a version that would not be stored newest first is refused (review 28 b): the record goes after the records of its name */
+    /* a version that would not be stored newest first is refused: the record goes after the records of its name */
     {
         ods2_fid_t f;
         uint16_t ver;

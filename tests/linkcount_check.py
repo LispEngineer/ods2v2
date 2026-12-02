@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""linkcount_check.py - ods5check warns when a file's link count on a HARDLINKS volume is not the number of directory entries that name it (review 67 F4). On the five volumes VMS wrote
+"""linkcount_check.py - ods5check warns when a file's link count on a HARDLINKS volume is not the number of directory entries that name it. On the five volumes VMS wrote
 (a3-links-5, a8-vmsinit-ods5t, a1-names-5, ODS5T, ODS5T6: 4,185 files) the two are equal. A RENAME stopped after its first write leaves the count one too high (the new entry is not there
 yet), and so does one stopped after the old entry went and before the count came back; ods2v2 chooses too high: with the count too low a DELETE of one name would free a file another
 name still enters. The warning is the checker's way of showing it. Run from the project root (./ods2, ./ods2_init, tests/ods5check.py)."""

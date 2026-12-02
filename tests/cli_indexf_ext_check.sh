@@ -78,7 +78,7 @@ PY
     check "ODS-$level: ods5check: clean again" "0 error(s), 0 warning(s)" "$(python3 -I tests/ods5check.py "$img" 2>&1 | tail -1)"
 done
 
-# one block at a time (review 27 F3): a piece of one block has no slot for an extension header besides the new file's own;
+# one block at a time: a piece of one block has no slot for an extension header besides the new file's own;
 # the header is made when a later piece has one, and the index file goes on growing
 for level in 2 5; do
     img="$TMP/one$level.img"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""header_name_refuse_check.py - RENAME of a file whose header is damaged (IDOFFSET / MPOFFSET not usable) is refused and writes nothing (review 79 E1).
+"""header_name_refuse_check.py - RENAME of a file whose header is damaged (IDOFFSET / MPOFFSET not usable) is refused and writes nothing.
 
 rename_impl reached ods2_header_set_name for a primary or adopted entry without a successful ods5_read_ident, and the function trusted the header's own IDOFFSET and MPOFFSET: an ident area that
 starts below byte 80, a map offset below the ident offset (a negative length for the zero fill) or an ident area at the end of the block wrote past the 512-byte header buffer on the stack.

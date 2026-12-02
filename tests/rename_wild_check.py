@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""rename_wild_check.py - RENAME with wildcards (step 4; CORPUS 65.4 e1 and e2, 70.8; reviews 75). Each matched file is its own transaction (the step 1 to 3 code); the list is made first; what is not
+"""rename_wild_check.py - RENAME with wildcards (step 4). Each matched file is its own transaction (the step 1 to 3 code); the list is made first; what is not
 measured is refused with the image byte for byte unchanged. At ODS-2, ODS-5 and ODS-5 HARDLINKS. Run from the project root (./ods2, ./ods2_init, ./ods2_fault built)."""
 import hashlib
 import os
@@ -96,7 +96,7 @@ def cases(work, kind, level, hl):
         im = fresh(base, work, tag)
         rc, out = R.ods2(im, cmd)
         return im, rc, out
-    # e1 (CORPUS 65.4): P*.TXT to *.OLD: three files in one command
+    # e1: P*.TXT to *.OLD: three files in one command
     im, rc, out = run('e1', 'RENAME [W]P*.TXT [W]*.OLD')
     check('%s e1: RENAME [W]P*.TXT [W]*.OLD succeeds, one TOTAL line, nothing else wrong' % kind, (0, True, False), (rc, '%ODS2-I-TOTAL, 3 files renamed' in out, '%ODS2-E' in out))
     ents = entries(im)
@@ -128,7 +128,7 @@ def cases(work, kind, level, hl):
     check('%s accepted: *.* with one file: already named, nothing changes' % kind, (0, sha(base)), (rc, sha(im)) if 'already named' in out else (rc, None))
     # no match
     im, rc, out = run('nomatch', 'RENAME [W]ZZ*.TXT [W]*.OLD')
-    check('%s no file matches: exit 1, VMS\'s words (CORPUS 76.9: %%RENAME-E-SEARCHFAIL, -RMS-E-FNF), the image is unchanged' % kind, (1, True, True, sha(base)), (rc, 'RENAME-E-SEARCHFAIL' in out, '-RMS-E-FNF' in out, sha(im)))
+    check('%s no file matches: exit 1, VMS\'s words (%%RENAME-E-SEARCHFAIL, -RMS-E-FNF), the image is unchanged' % kind, (1, True, True, sha(base)), (rc, 'RENAME-E-SEARCHFAIL' in out, '-RMS-E-FNF' in out, sha(im)))
     # refusals, nothing written
     refusals = [
         ('partial wildcard in the new name', 'RENAME [W]P*.TXT [W]Q*.OLD', 'RMS-F-FNM'),
@@ -146,7 +146,7 @@ def cases(work, kind, level, hl):
               (rc, sha(im), (word in out) if word else True))
     lifted(work, kind, level, hl, base)
     review77(work, kind, level, hl, base)
-    # review 76 S1: an explicit new version on the file's own name is renamed, as the single-file command does (CORPUS 67.4), not reported as "already named"
+    # an explicit new version on the file's own name is renamed, as the single-file command does, not reported as "already named"
     im = fresh(base, work, 's1w')
     imw = im
     rc, out = R.ods2(imw, 'RENAME [W]P*.TXT;1 [W]*.TXT;5')
@@ -157,10 +157,10 @@ def cases(work, kind, level, hl):
           (0, False, [e for e in entries(ims) if e.startswith('P')]), (rc, 'already named' in out, [e for e in entries(imw) if e.startswith('P')]))
     check('%s S1: ... and the same headers (name and revision) file by file' % kind, [(R.fields(R.hdr(ims, '[W]P%d.TXT;5' % i), level)['name'], R.fields(R.hdr(ims, '[W]P%d.TXT;5' % i), level)['revision']) for i in (1, 2, 3)],
           [(R.fields(R.hdr(imw, '[W]P%d.TXT;5' % i), level)['name'], R.fields(R.hdr(imw, '[W]P%d.TXT;5' % i), level)['revision']) for i in (1, 2, 3)] if R.hdr(imw, '[W]P1.TXT;5') is not None else None)
-    # review 76 N1: only directories match, nothing is renamed: exit 1 and a "no files renamed" line, the image unchanged
+    # only directories match, nothing is renamed: exit 1 and a "no files renamed" line, the image unchanged
     im, rc, out = run('n1', 'RENAME [W]SUB*.* [Y]')
     check('%s N1: only directories match: SKIPDIR lines, "no files renamed", exit 1, the image unchanged' % kind, (1, True, True, sha(base)), (rc, 'SKIPDIR' in out, 'no files renamed' in out, sha(im)))
-    # review 76 N3: on ODS-2 the reported new name is the stored (upper case) one
+    # on ODS-2 the reported new name is the stored (upper case) one
     if level == 2:
         im, rc, out = run('n3', 'RENAME [W]p*.txt [Y]*.old')
         check('%s N3: ODS-2: the reported new name is upper case (P1.OLD;1), as stored' % kind, (0, True, False), (rc, 'P1.OLD;1' in out, 'P1.old' in out))
@@ -205,7 +205,7 @@ def cases(work, kind, level, hl):
             check('%s H1: a name stored out of order is refused once (VERSORDER), the others are renamed, exit 1' % kind, (1, True, True, True), (rc, 'VERSORDER' in out, 'Z.OLD;1' in ents, 'X.TXT;1' in ents))
         else:
             check('%s H1: ;* renames the three versions of the name stored out of order' % kind, (0, ['X.OLD;1', 'X.OLD;2', 'X.OLD;3']), (rc, sorted(e for e in ents if e.startswith('X.OLD'))))
-    # the second stopped state: a file with two entries (B.TXT and B.BAK), the same RENAME run again is not refused wholesale (review 75 C3); ODS-5 has LINK
+    # the second stopped state: a file with two entries (B.TXT and B.BAK), the same RENAME run again is not refused wholesale; ODS-5 has LINK
     if level == 5:
         im = fresh(base, work, 'c3')
         assert R.ods2(im, 'LINK [W]S.BAK [W]S.DAT')[0] == 0
@@ -220,7 +220,7 @@ def cases(work, kind, level, hl):
 def fault_wild(work, kind, level, hl):
     """the command stopped after every write k (a kill or a power cut: ods2_fault, ODS2_FAULT_AFTER_WRITES): the files done come first, at most ONE file is in a stopped state of step 1 or 2 (a state the checker knows),
     the rest are untouched; every text reads back under the old or the new name; the checker has no error and only the warnings of those states. The same command run again: for names with one version it ends with every
-    file renamed; for a name with two versions it is the same as typing the command afresh (review 75 C1): the newer text is T.OLD;1, the older one stays T.TXT;1 or, when the first rename had finished, becomes T.OLD;2 (a
+    file renamed; for a name with two versions it is the same as typing the command afresh: the newer text is T.OLD;1, the older one stays T.TXT;1 or, when the first rename had finished, becomes T.OLD;2 (a
     version limit would prune it): this test states that, it does not promise a finish."""
     if not os.path.exists('./ods2_fault'):
         print('SKIP: ods2_fault is not built')
@@ -308,7 +308,7 @@ def fault_wild(work, kind, level, hl):
 
 
 def lifted(work, kind, level, hl, base):
-    """step 4b: what CORPUS 76 lifts (V8.4 and the VAX agree): ;* keeps the version numbers, ;* onto an existing name fails per file, many to one takes consecutive versions, the guard for a version limit that would
+    """step 4b: what lifts (V8.4 and the VAX agree): ;* keeps the version numbers, ;* onto an existing name fails per file, many to one takes consecutive versions, the guard for a version limit that would
     delete a file this command renamed, the selectors, ODS-5 spellings. Each file its own transaction: a failure writes nothing and the others go on."""
     def run(tag, cmd, prep=()):
         im = fresh(base, work, tag)
@@ -324,71 +324,71 @@ def lifted(work, kind, level, hl, base):
         return R.ods2(im, 'TYPE %s' % spec)[1].strip()
     # 76.1 U1: ;* keeps the numbers whatever they are (Q.TXT;1,2,3 and QQ.TXT;1,3)
     im, rc, out = run('u1', 'RENAME [W]QQ.TXT;* [W]*.OLD')
-    check('%s 76.1: ;* keeps the version numbers when they are not 1 to n: QQ.TXT;1 and ;3 become QQ.OLD;1 and ;3, each the same file' % kind, (0, ['QQ.OLD;1', 'QQ.OLD;3'], 'text of QQ.TXT version 1', 'text of QQ.TXT version 3'),
+    check('%s ;* keeps the version numbers when they are not 1 to n: QQ.TXT;1 and ;3 become QQ.OLD;1 and ;3, each the same file' % kind, (0, ['QQ.OLD;1', 'QQ.OLD;3'], 'text of QQ.TXT version 1', 'text of QQ.TXT version 3'),
           (rc, vers(im, 'QQ.OLD'), text(im, '[W]QQ.OLD;1'), text(im, '[W]QQ.OLD;3')))
     for tag, dst in (('u1b', '[W]*.OLD;*'), ('u1c', '[W]Q.OLD')):
         im, rc, out = run(tag, 'RENAME [W]Q.TXT;* %s' % dst)
-        check('%s 76.6: ;* to %s keeps the versions: Q.OLD;1, ;2, ;3 (the file of Q.TXT;n is Q.OLD;n)' % (kind, dst), (0, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3'], {n: 'text of Q.TXT version %d' % n for n in (1, 2, 3)}),
+        check('%s ;* to %s keeps the versions: Q.OLD;1, ;2, ;3 (the file of Q.TXT;n is Q.OLD;n)' % (kind, dst), (0, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3'], {n: 'text of Q.TXT version %d' % n for n in (1, 2, 3)}),
               (rc, vers(im, 'Q.OLD'), {n: text(im, '[W]Q.OLD;%d' % n) for n in (1, 2, 3)}))
-    # 76.6: an empty ; renumbers, the HIGHEST first
+    # an empty ; renumbers, the HIGHEST first
     im, rc, out = run('u6e', 'RENAME [W]Q.TXT;* [W]*.OLD;')
-    check('%s 76.6: an empty version (*.OLD;) renumbers, highest first: Q.TXT;3 becomes Q.OLD;1, ;2 becomes ;2, ;1 becomes ;3' % kind, (0, ['text of Q.TXT version 3', 'text of Q.TXT version 2', 'text of Q.TXT version 1']),
+    check('%s an empty version (*.OLD;) renumbers, highest first: Q.TXT;3 becomes Q.OLD;1, ;2 becomes ;2, ;1 becomes ;3' % kind, (0, ['text of Q.TXT version 3', 'text of Q.TXT version 2', 'text of Q.TXT version 1']),
           (rc, [text(im, '[W]Q.OLD;%d' % n) for n in (1, 2, 3)]))
-    # 76.6: *.OLD;1: the highest takes ;1, the others fail DUPFILENAME per file, the other names go on
+    # *.OLD;1: the highest takes ;1, the others fail DUPFILENAME per file, the other names go on
     im, rc, out = run('u6a', 'RENAME [W]R.TXT;* [W]*.OLD;1')
-    check('%s 76.6: ;* to *.OLD;1: R.TXT;2 becomes R.OLD;1, R.TXT;1 fails (the version exists), exit 1, "1 file renamed, 1 not renamed"' % kind, (1, ['R.OLD;1'], ['R.TXT;1'], True),
+    check('%s ;* to *.OLD;1: R.TXT;2 becomes R.OLD;1, R.TXT;1 fails (the version exists), exit 1, "1 file renamed, 1 not renamed"' % kind, (1, ['R.OLD;1'], ['R.TXT;1'], True),
           (rc, vers(im, 'R.OLD'), [e for e in vers(im, 'R.TXT')], '%ODS2-I-TOTAL, 1 file renamed, 1 not renamed' in out))
     # 76.2 U2: ;* onto a name that exists (XX.TXT;1,;2 onto XX.OLD;1,;2,;3): every file fails, nothing is written (VMS raises each revision: a difference), exit 1, the others would go on
     im, rc, out = run('u2', 'RENAME [W]XX.TXT;* [W]*.OLD')
-    check('%s 76.2: ;* onto XX.OLD;1,;2,;3: both files fail (the versions exist), exit 1, the image is unchanged, "0 files renamed, 2 not renamed"' % kind, (1, sha(base), True), (rc, sha(im), '0 files renamed, 2 not renamed' in out))
+    check('%s ;* onto XX.OLD;1,;2,;3: both files fail (the versions exist), exit 1, the image is unchanged, "0 files renamed, 2 not renamed"' % kind, (1, sha(base), True), (rc, sha(im), '0 files renamed, 2 not renamed' in out))
     im, rc, out = run('u2b', 'RENAME [W]Q.TXT;* [W]*.OLD', prep=('RENAME [W]S.DAT [W]Q.OLD;1',))
-    check('%s 76.2: ;* onto Q.OLD;1: Q.TXT;3 and ;2 are renamed, Q.TXT;1 fails (the version exists), the others go on, exit 1' % kind, (1, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3'], ['Q.TXT;1']), (rc, vers(im, 'Q.OLD'), vers(im, 'Q.TXT')))
+    check('%s ;* onto Q.OLD;1: Q.TXT;3 and ;2 are renamed, Q.TXT;1 fails (the version exists), the others go on, exit 1' % kind, (1, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3'], ['Q.TXT;1']), (rc, vers(im, 'Q.OLD'), vers(im, 'Q.TXT')))
     # 76.3 U3: a name that exists: the single-file rule, the next version above the highest
     im, rc, out = run('u3', 'RENAME [W]XX.TXT [W]*.OLD')
-    check('%s 76.3: no version onto XX.OLD;1,;2,;3: the highest XX.TXT;2 becomes XX.OLD;4' % kind, (0, ['XX.OLD;1', 'XX.OLD;2', 'XX.OLD;3', 'XX.OLD;4'], 'text of XX.TXT version 2'), (rc, vers(im, 'XX.OLD'), text(im, '[W]XX.OLD;4')))
+    check('%s no version onto XX.OLD;1,;2,;3: the highest XX.TXT;2 becomes XX.OLD;4' % kind, (0, ['XX.OLD;1', 'XX.OLD;2', 'XX.OLD;3', 'XX.OLD;4'], 'text of XX.TXT version 2'), (rc, vers(im, 'XX.OLD'), text(im, '[W]XX.OLD;4')))
     # 76.4 U4: many to one: consecutive versions in directory order
     im, rc, out = run('u4', 'RENAME [W]P*.TXT [W]Z.DAT')
-    check('%s 76.4: P*.TXT to Z.DAT: Z.DAT;1, ;2, ;3 are P1, P2, P3 in directory order, 3 files renamed, exit 0' % kind, (0, ['text of P1.TXT version 1', 'text of P2.TXT version 1', 'text of P3.TXT version 1'], True),
+    check('%s P*.TXT to Z.DAT: Z.DAT;1, ;2, ;3 are P1, P2, P3 in directory order, 3 files renamed, exit 0' % kind, (0, ['text of P1.TXT version 1', 'text of P2.TXT version 1', 'text of P3.TXT version 1'], True),
           (rc, [text(im, '[W]Z.DAT;%d' % n) for n in (1, 2, 3)], '%ODS2-I-TOTAL, 3 files renamed' in out))
     # 76.4 U4B: a version limit that would delete a file this command renamed: refused before any write (VMS deletes it silently)
     im = fresh(base, work, 'u4b')
     assert R.ods2(im, 'RENAME [W]S.DAT [W]Z.DAT')[0] == 0 and R.ods2(im, 'SET FILE/VERSION_LIMIT=2 [W]Z.DAT')[0] == 0
     h1 = sha(im)
     rc, out = R.ods2(im, 'RENAME [W]P*.TXT [W]Z.DAT')
-    check('%s 76.4 U4B: P*.TXT to Z.DAT;1 with a version limit of 2: the third file would prune the first one this command renamed: the whole command is refused, nothing written, the message names the file' % kind,
+    check('%s U4B: P*.TXT to Z.DAT;1 with a version limit of 2: the third file would prune the first one this command renamed: the whole command is refused, nothing written, the message names the file' % kind,
           (1, h1, True, True), (rc, sha(im), 'version limit' in out, 'P1.TXT' in out))
     im = fresh(base, work, 'u4c')
     assert R.ods2(im, 'RENAME [W]S.DAT [W]Z.DAT')[0] == 0 and R.ods2(im, 'SET FILE/VERSION_LIMIT=3 [W]Z.DAT')[0] == 0
     rc, out = R.ods2(im, 'RENAME [W]P*.TXT [W]Z.DAT')
-    check('%s 76.4: limit 3 and one old version: Z.DAT;2, ;3, ;4 (the old ;1 is pruned by the fourth file: no file of this command is pruned, the guard does not fire)' % kind, (0, ['Z.DAT;2', 'Z.DAT;3', 'Z.DAT;4']), (rc, vers(im, 'Z.DAT')))
+    check('%s limit 3 and one old version: Z.DAT;2, ;3, ;4 (the old ;1 is pruned by the fourth file: no file of this command is pruned, the guard does not fire)' % kind, (0, ['Z.DAT;2', 'Z.DAT;3', 'Z.DAT;4']), (rc, vers(im, 'Z.DAT')))
     # 76.10 U14: ;* to a NEW name arrives whole with a version limit of 2 on the source; onto an existing name the per-file rule and the guard
     im, rc, out = run('u14', 'RENAME [W]Q.TXT;* [W]*.OLD', prep=('SET FILE/VERSION_LIMIT=2 [W]Q.TXT;*',))
-    check('%s 76.10: ;* with a version limit of 2 on three versions, to a new name: all three arrive' % kind, (0, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3']), (rc, vers(im, 'Q.OLD')))
+    check('%s ;* with a version limit of 2 on three versions, to a new name: all three arrive' % kind, (0, ['Q.OLD;1', 'Q.OLD;2', 'Q.OLD;3']), (rc, vers(im, 'Q.OLD')))
     im = fresh(base, work, 'u14b')
     assert R.ods2(im, 'RENAME [W]S.DAT [W]Q.OLD')[0] == 0 and R.ods2(im, 'SET FILE/VERSION_LIMIT=2 [W]Q.OLD')[0] == 0
     h1 = sha(im)
     rc, out = R.ods2(im, 'RENAME [W]Q.TXT;* [W]*.OLD;')
-    check('%s 76.10: a renumbering ; onto Q.OLD;1 with a limit of 2: the third file would prune the second one this command made: refused as a whole, nothing written' % kind, (1, h1, True), (rc, sha(im), 'version limit' in out))
+    check('%s a renumbering ; onto Q.OLD;1 with a limit of 2: the third file would prune the second one this command made: refused as a whole, nothing written' % kind, (1, h1, True), (rc, sha(im), 'version limit' in out))
     im = fresh(base, work, 'u14c')
     assert R.ods2(im, 'RENAME [W]S.DAT [W]Q.OLD;1')[0] == 0 and R.ods2(im, 'SET FILE/VERSION_LIMIT=2 [W]Q.OLD')[0] == 0
     rc, out = R.ods2(im, 'RENAME [W]Q.TXT;* [W]*.OLD')
-    check('%s 76.10: ;* (versions kept) onto Q.OLD;1 with a limit of 2: ;3 arrives and prunes the old ;1, ;2 arrives, ;1 would be the lowest and is refused (VMS TOOMANYVER): exit 1' % kind, (1, ['Q.OLD;2', 'Q.OLD;3'], ['Q.TXT;1']), (rc, vers(im, 'Q.OLD'), vers(im, 'Q.TXT')))
+    check('%s ;* (versions kept) onto Q.OLD;1 with a limit of 2: ;3 arrives and prunes the old ;1, ;2 arrives, ;1 would be the lowest and is refused (VMS TOOMANYVER): exit 1' % kind, (1, ['Q.OLD;2', 'Q.OLD;3'], ['Q.TXT;1']), (rc, vers(im, 'Q.OLD'), vers(im, 'Q.TXT')))
     # 76.11 U15 and 76.12 U16: the selectors
     im, rc, out = run('u15', 'RENAME [W]*.TXT;3 [W]*.OLD')
-    check('%s 76.11: *.TXT;3 renames only the names that have a version 3 (Q.TXT;3), no error for the others' % kind, (0, ['Q.OLD;1', 'QQ.OLD;1'], ['Q.TXT;1', 'Q.TXT;2']),
+    check('%s *.TXT;3 renames only the names that have a version 3 (Q.TXT;3), no error for the others' % kind, (0, ['Q.OLD;1', 'QQ.OLD;1'], ['Q.TXT;1', 'Q.TXT;2']),
           (rc, [e for e in entries(im) if e.endswith('.OLD;1') and e.split('.')[0] in ('Q', 'QQ')], [e for e in vers(im, 'Q.TXT')]))
     im, rc, out = run('u15b', 'RENAME [W]R*.TXT;-1 [W]*.OLD')
-    check('%s 76.11: ;-1 is one below the highest per name: R.TXT;1 becomes R.OLD;1 (R.TXT has two versions)' % kind, (0, 'text of R.TXT version 1', ['R.TXT;2']), (rc, text(im, '[W]R.OLD;1'), vers(im, 'R.TXT')))
+    check('%s ;-1 is one below the highest per name: R.TXT;1 becomes R.OLD;1 (R.TXT has two versions)' % kind, (0, 'text of R.TXT version 1', ['R.TXT;2']), (rc, text(im, '[W]R.OLD;1'), vers(im, 'R.TXT')))
     im, rc, out = run('u16', 'RENAME [W]R.TXT [W]*.OLD')
     rc2, out2 = R.ods2(im, 'RENAME [W]R.TXT [W]*.OLD')
-    check('%s 76.12: the default takes the highest each time: the first run makes R.OLD;1 of R.TXT;2, the same command again makes R.OLD;2 of R.TXT;1' % kind, (0, 0, ['text of R.TXT version 2', 'text of R.TXT version 1']),
+    check('%s the default takes the highest each time: the first run makes R.OLD;1 of R.TXT;2, the same command again makes R.OLD;2 of R.TXT;1' % kind, (0, 0, ['text of R.TXT version 2', 'text of R.TXT version 1']),
           (rc, rc2, [text(im, '[W]R.OLD;1'), text(im, '[W]R.OLD;2')]))
-    # 76.7: a target in the match set stays refused; a file renamed onto itself is "already named"
+    # a target in the match set stays refused; a file renamed onto itself is "already named"
     im, rc, out = run('u7', 'RENAME [W]*.A [W]*.B', prep=())
-    check('%s 76.7: *.A to *.B with no .A file: SEARCHFAIL, exit 1' % kind, (1, True), (rc, 'SEARCHFAIL' in out))
-    # 76.5: partial wildcards: VMS refuses too (-RMS-F-FNM)
+    check('%s *.A to *.B with no .A file: SEARCHFAIL, exit 1' % kind, (1, True), (rc, 'SEARCHFAIL' in out))
+    # partial wildcards: VMS refuses too (-RMS-F-FNM)
     im, rc, out = run('u5', 'RENAME [W]P*.TXT [W]Q*.OLD')
-    check('%s 76.5: a partial wildcard in the new name is refused as VMS refuses it: the message says -RMS-F-FNM, exit 1, nothing changes' % kind, (1, True, sha(base)), (rc, 'RMS-F-FNM' in out, sha(im)))
+    check('%s a partial wildcard in the new name is refused as VMS refuses it: the message says -RMS-F-FNM, exit 1, nothing changes' % kind, (1, True, sha(base)), (rc, 'RMS-F-FNM' in out, sha(im)))
     # 76.13 U13 (ODS-5): the typed spelling, FOO.* does not take FOO^.TAR.GZ, F? is one character
     if level == 5:
         hp = os.path.join(work, 'u13.txt')
@@ -400,7 +400,7 @@ def lifted(work, kind, level, hl, base):
         rc2, out2 = R.ods2(im, 'RENAME [W]F?.TXT [W]*.OLD')
         rc3, out3 = R.ods2(im, 'RENAME [W]S.DAT [W]*.old')
         ents = entries(im)
-        check('%s 76.13: FOO.* takes FOO.TXT and not FOO^.TAR.GZ; F?.TXT takes F1 and F2 and not FAB; *.old keeps the typed spelling' % kind, (0, 0, 0, True, True, True, True),
+        check('%s FOO.* takes FOO.TXT and not FOO^.TAR.GZ; F?.TXT takes F1 and F2 and not FAB; *.old keeps the typed spelling' % kind, (0, 0, 0, True, True, True, True),
               (rc, rc2, rc3, 'FOO.BAK;1' in ents, any('GZ' in e and 'FOO' in e for e in ents) and not any(e.startswith('FOO^.TAR.BAK') for e in ents), 'FAB.TXT;1' in ents and 'F1.OLD;1' in ents and 'F2.OLD;1' in ents, 'S.old;1' in ents))
 
 
@@ -464,7 +464,7 @@ def lost_files(base_ids, im):
 
 
 def review77(work, kind, level, hl, base):
-    """review 77: no file of the match list is ever deleted by the command's own version-limit prune: a new name in a directory with a default limit (F1), an alias of a matched file already at the target (F2), a
+    """no file of the match list is ever deleted by the command's own version-limit prune: a new name in a directory with a default limit (F1), an alias of a matched file already at the target (F2), a
     per-file refusal the command's simulation did not expect (F3), and a random trial loop (the oracle: every file a *.TXT entry named before the command still has an entry after it)."""
     host = os.path.join(work, 'r77host.txt')
     open(host, 'w').write('r77\n')
@@ -487,51 +487,51 @@ def review77(work, kind, level, hl, base):
         set_dir_default(im, ddir, lim)
         ids = file_ids(im, ('[W]',), '*.TXT;*')
         rc, out = R.ods2(im, cmd)
-        check('%s review 77 F1 (%s): %s with a default limit of %d on %s: no file is lost (the whole command is refused, or each file is)' % (kind, tag, cmd, lim, ddir), ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out))
-    # review 77 recheck S1: a new version number on a file's own name when the name is AT its limit: the count does not grow (the source's own version goes out as the new one comes in): both renamed, as the
+        check('%s (%s): %s with a default limit of %d on %s: no file is lost (the whole command is refused, or each file is)' % (kind, tag, cmd, lim, ddir), ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out))
+    # a new version number on a file's own name when the name is AT its limit: the count does not grow (the source's own version goes out as the new one comes in): both renamed, as the
     # single-file commands do
     im = vol('s1', ['COPY @H [W]A.TXT', 'COPY @H [W]A.TXT', 'COPY @H [W]B.TXT', 'SET FILE/VERSION_LIMIT=2 [W]A.TXT'])
     ims = fresh(im, work, 's1_single')
     rc, out = R.ods2(im, 'RENAME [W]*.TXT;1 [W]*.TXT;5')
     R.ods2(ims, 'RENAME [W]A.TXT;1 [W]A.TXT;5')
     R.ods2(ims, 'RENAME [W]B.TXT;1 [W]B.TXT;5')
-    check('%s review 77 S1: *.TXT;1 to *.TXT;5 with A.TXT at its limit of 2: both renamed (exit 0), the same directory as the two single commands' % kind, (0, entries(ims)), (rc, entries(im)))
-    # review 77 recheck S2: the re-run with a file that already has an entry of the target name (Z.DAT;2 is a second name of P1: the second stopped state): the library finishes P1 into it and makes no version,
+    check('%s *.TXT;1 to *.TXT;5 with A.TXT at its limit of 2: both renamed (exit 0), the same directory as the two single commands' % kind, (0, entries(ims)), (rc, entries(im)))
+    # the re-run with a file that already has an entry of the target name (Z.DAT;2 is a second name of P1: the second stopped state): the library finishes P1 into it and makes no version,
     # so the command is not refused as a whole
     import dirstate as DS
     im = vol('s2', ['COPY @H [W]P1.TXT', 'COPY @H [W]P2.TXT', 'COPY @H [W]P3.TXT', 'COPY @H [W]S.DAT', 'RENAME [W]S.DAT [W]Z.DAT', 'COPY @H [W]Z.DAT', 'SET FILE/VERSION_LIMIT=3 [W]Z.DAT'])
     DS.entry_fid(im, DS.fnum(im, '[000000]W.DIR'), 'Z.DAT', DS.fnum(im, '[W]P1.TXT'))
     ids = file_ids(im, ('[W]',), 'P*.TXT;*')
     rc, out = R.ods2(im, 'RENAME [W]P*.TXT [W]Z.DAT')
-    check('%s review 77 S2: P1 already has an entry of Z.DAT (Z.DAT;2): the command is not refused as a whole, it finishes P1, makes Z.DAT;3 and ;4 and prunes only the old Z.DAT;1; no file is lost' % kind,
+    check('%s P1 already has an entry of Z.DAT (Z.DAT;2): the command is not refused as a whole, it finishes P1, makes Z.DAT;3 and ;4 and prunes only the old Z.DAT;1; no file is lost' % kind,
           (0, [], ['Z.DAT;2', 'Z.DAT;3', 'Z.DAT;4']), (rc, lost_files(ids, im), sorted(e for e in entries(im) if e.startswith('Z.DAT'))))
-    # review 77 recheck: the LIBRARY's refusal itself (ods2_rename_protect), reached by making the simulation wrong: A.TXT;7 names no file (its entry's sequence number is changed by hand), so its rename
+    # the LIBRARY's refusal itself (ods2_rename_protect), reached by making the simulation wrong: A.TXT;7 names no file (its entry's sequence number is changed by hand), so its rename
     # fails, A.TXT;3 is accepted where the simulation took it for refused, and C.TXT;8 would prune it; Z.DAT has a limit of 2. Only this test fails if the library check is removed.
     im = vol('lib', ['COPY @H [W]A.TXT;3', 'COPY @H [W]A.TXT;7', 'COPY @H [W]C.TXT;8', 'COPY @H [W]Z.DAT;5', 'SET FILE/VERSION_LIMIT=2 [W]Z.DAT'])
     dangle_entry(im, '[W]', 'A.TXT', 0)
     ids = file_ids(im, ('[W]',), 'C.TXT;*')
     rc, out = R.ods2(im, 'RENAME [W]*.TXT;* [W]Z.DAT')
     z = [e for e in entries(im) if e.startswith('Z.DAT')]
-    check('%s review 77: the library refuses C.TXT;8 itself ("refused to keep it") because its prune would delete A.TXT;3, which this command renamed: exit 1, Z.DAT;3 kept, C.TXT;8 not renamed' % kind,
+    check('%s the library refuses C.TXT;8 itself ("refused to keep it") because its prune would delete A.TXT;3, which this command renamed: exit 1, Z.DAT;3 kept, C.TXT;8 not renamed' % kind,
           (1, True, ['Z.DAT;3', 'Z.DAT;5'], 'C.TXT;8' in entries(im)), (rc, 'refused to keep it' in out, z, 'C.TXT;8' in entries(im)))
-    # CORPUS 77.4: two versions and a directory default of 2: the renumbering ; makes Q.OLD;1 of the highest and Q.OLD;2 of the lower, nothing is pruned (the new name has the directory's limit 2 and two versions)
+    # two versions and a directory default of 2: the renumbering ; makes Q.OLD;1 of the highest and Q.OLD;2 of the lower, nothing is pruned (the new name has the directory's limit 2 and two versions)
     im = vol('z2a', ['COPY @H [W]Q.TXT', 'COPY @H [W]Q.TXT'])
     set_dir_default(im, '[W]', 2)
     ids = file_ids(im, ('[W]',), '*.TXT;*')
     rc, out = R.ods2(im, 'RENAME [W]Q.TXT;* [W]*.OLD;')
-    check('%s CORPUS 77.4: two versions to a new name with a directory default of 2 (renumbering ;): both arrive, nothing pruned, the order is reversed (Q.TXT;2 becomes Q.OLD;1)' % kind, (0, [], ['Q.OLD;1', 'Q.OLD;2']),
+    check('%s two versions to a new name with a directory default of 2 (renumbering ;): both arrive, nothing pruned, the order is reversed (Q.TXT;2 becomes Q.OLD;1)' % kind, (0, [], ['Q.OLD;1', 'Q.OLD;2']),
           (rc, lost_files(ids, im), sorted(e for e in entries(im) if e.startswith('Q.OLD'))))
     if level == 5:
         # F2: Z.DAT;1 is a second name of P1 (a LINK), Z.DAT;2 another file, limit 3: P1 is finished by the existing entry, which becomes its only name: a later file would prune it
         im = vol('f2', ['COPY @H [W]P1.TXT', 'COPY @H [W]P2.TXT', 'COPY @H [W]P3.TXT', 'COPY @H [W]S.DAT', 'LINK [W]Z.DAT [W]P1.TXT', 'RENAME [W]S.DAT [W]Z.DAT', 'SET FILE/VERSION_LIMIT=3 [W]Z.DAT'])
         ids = file_ids(im, ('[W]',), '*.TXT;*')
         rc, out = R.ods2(im, 'RENAME [W]P*.TXT [W]Z.DAT')
-        check('%s review 77 F2: an alias of a matched file already at the target: no file is lost, no "deleted (the version limit)" of a renamed file' % kind, ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out))
-        # F3: a per-file refusal the simulation does not expect (the same-file rule of review 69 F1): A.TXT;5 has an alias Z.DAT;1 and the limit is 1
+        check('%s an alias of a matched file already at the target: no file is lost, no "deleted (the version limit)" of a renamed file' % kind, ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out))
+        # F3: a per-file refusal the simulation does not expect (the same-file rule): A.TXT;5 has an alias Z.DAT;1 and the limit is 1
         im = vol('f3', ['COPY @H [W]A.TXT;3', 'COPY @H [W]A.TXT;5', 'COPY @H [W]C.TXT;4', 'LINK [W]Z.DAT [W]A.TXT;5', 'SET FILE/VERSION_LIMIT=1 [W]Z.DAT'])
         ids = file_ids(im, ('[W]',), '*.TXT;*')
         rc, out = R.ods2(im, 'RENAME [W]*.TXT;* [W]Z.DAT')
-        check('%s review 77 F3: a per-file refusal the simulation did not expect: no file is lost' % kind, ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out or True))
+        check('%s a per-file refusal the simulation did not expect: no file is lost' % kind, ([], True), (lost_files(ids, im), 'ODS2-I-DELETED' not in out or True))
     # random trials (the oracle: no file a *.TXT entry named before the command is without an entry after it): 1 to 4 source names with versions, the new name Z.DAT or *.OLD, in [W] or [Y], 0 to 3 existing
     # versions with limits, a directory default in a third of the trials, an alias in a quarter (ODS-5), ten selector and version forms
     import random
@@ -568,7 +568,7 @@ def review77(work, kind, level, hl, base):
         lo = lost_files(ids, im)
         if lo:
             lost_total.append((t, cmd, ddef, cmds[-3:], lo))
-    check('%s review 77: 18 random trials: no file a *.TXT entry named before the command is ever without an entry after it' % kind, [], lost_total[:2])
+    check('%s 18 random trials: no file a *.TXT entry named before the command is ever without an entry after it' % kind, [], lost_total[:2])
 
 
 def backlink(img, spec):

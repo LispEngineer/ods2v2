@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 """exthdr_vms_compare.py : the layout of the extension headers ods2v2 makes against the VMS-made ones (follow-up d). For the fields that have one value in VMS-made extension headers
-(asim5-frag-sf-2.img and -5.img of ods5-vms3's stage B: V8.4, two files of 4 headers each; phvs2-ods2v-20261108.img of the corpus: VAX V7.3, nine extension headers per file):
+(alpha84-frag-sf-2.img and -5.img of a VMS stage B: V8.4, two files of 4 headers each; vax73-ods2.img of the corpus: VAX V7.3, nine extension headers per file):
 IDOFFSET 40, MPOFFSET 50 words, ACOFFSET 255, RSOFFSET 255, the structure level of the volume's files, the "ident area" = the 20-byte file name at ODS-2 (nothing after it: the map
 starts at byte 100) or the 20-byte FI5 prefix at ODS-5 (control, name length, revision 0), the back link naming the primary header (number and sequence), the segment number, MAP_INUSE
 at most 205 words (a full header of four-byte pointers holds 204), and nothing set after the map. ods2v2's extension headers are read from a many-piece file on a fresh volume of each level
@@ -54,8 +54,8 @@ def main():
     work = tempfile.mkdtemp(prefix='exthdr_', dir=base)
     try:
         vms = {}
-        for name, spec, level in (('asim5-frag-sf-2.img', '[T]A.DAT', 2), ('asim5-frag-sf-5.img', '[T]A.DAT', 5), ('phvs2-ods2v-20261108.img', None, 2)):
-            for d in (os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/ods5-vms3/wo')), os.path.expanduser('~/tmp/ods5-vms3/stageb3'), os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/ods5-cli'))):
+        for name, spec, level in (('alpha84-frag-sf-2.img', '[T]A.DAT', 2), ('alpha84-frag-sf-5.img', '[T]A.DAT', 5), ('vax73-ods2.img', None, 2)):
+            for d in (os.environ.get('WO_VMS_DIR', os.path.expanduser('~/tmp/vms-evidence/wo')), os.path.expanduser('~/tmp/vms-evidence/stageb3'), os.environ.get('VMS_CORPUS_DIR', os.path.expanduser('~/tmp/vms-evidence'))):
                 p = os.path.join(d, name)
                 if os.path.exists(p):
                     vms[(level, name)] = (p, spec)
@@ -91,7 +91,7 @@ def main():
             want = {'idoffset': 40, 'mpoffset': 50, 'acoffset': 255, 'rsoffset': 255, 'level': level, 'map_inuse_ok': True, 'zero_after_map': True, 'ident_zero_pad': True, 'name_ok': True}
             check('the VMS-made extension headers of %s (%d) have that layout too' % (name, len(hs)), [], [f for f in facts if f != want][:1])
         if not vms:
-            print('SKIP: no VMS-made image with extension headers found (asim5-frag-sf-*.img, phvs2-ods2v-20261108.img)')
+            print('SKIP: no VMS-made image with extension headers found (alpha84-frag-sf-*.img, vax73-ods2.img)')
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print('exthdr_vms_compare: %s' % ('all checks passed' if not fails else '%d FAILED' % fails))

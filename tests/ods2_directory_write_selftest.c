@@ -81,7 +81,7 @@ int main(void)
     printf("PASS: insert into an empty block, read back correctly\n");
 
     /* DIR$W_VERLIMIT of a new entry: 32767 (no limit), as on every user file of every VMS-made volume read (the 1 of
-       the reserved files' entries made VMS purge version 1 when version 2 was made: physical VAX96, 9-NOV-2026),
+       the reserved files' entries made VMS purge version 1 when version 2 was made: a real VAX, 9-NOV-2026),
        or the default version limit of the directory it goes into (ods2_insert_dir_entry_vl). */
     {
         uint16_t verlimit = (uint16_t) block[2] | ((uint16_t) block[3] << 8);
@@ -472,7 +472,7 @@ int main(void)
         printf("PASS: removing an entry by name, version and FID leaves another FID's entry alone\n");
     }
 
-    /* --- damaged blocks (review 6, finding 3): the write-side parsers trust nothing in the block ---
+    /* --- damaged blocks: the write-side parsers trust nothing in the block ---
        Each block is a 512-byte heap allocation, so ASan sees any read or write past it. A record whose name
        count runs past the end of the block, or whose size word does, is refused: insert and remove return
        false and leave the block exactly as it was, and choosing a block does not read past it. */

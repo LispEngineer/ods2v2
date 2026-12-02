@@ -14,7 +14,7 @@ import subprocess
 import ods5check as O   # noqa: E402
 
 
-class D:   # the two helpers of tests/dirhdr_fields.py (ods5-dirhdr), kept here so that this file stands alone on ods5-ops234
+class D:   # the two helpers of tests/dirhdr_fields.py kept here so that this file stands alone
     @staticmethod
     def fnum(img, spec):
         out = subprocess.run(['./ods2', img, 'DIR/FULL ' + spec], capture_output=True, text=True).stdout
