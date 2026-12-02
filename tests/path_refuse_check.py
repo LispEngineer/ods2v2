@@ -194,6 +194,9 @@ def a1_a2(work, ext):
     check('A1: PURGE [000000...]F.TXT: the only version of the T35 file is NOT deleted (the cut spelling named it)', v35 == ['1'], (blocks and {k[:6]: v for k, v in blocks.items()}, out[-700:]))
     check('A1: the highest version of the T40 file is still there (PURGE refused its spelling or purged it in its own directory, never another directory)', v40 == ['3', '2'], (v40, out[-500:]))
     if ext:
+        refused = [ln for ln in out.split('\n') if 'PATHLEN' in ln]
+        check('A1 (review 80 R3): PURGE says which directory it refused, once per name: 3 PATHLEN lines (T35-A, T36, T40), the whole spelling in the FILNOTPUR line before each',
+              len(refused) == 3 and all(('K.' + 'T' * n) in out for n in (36, 40)) and sum(1 for ln in out.split('\n') if 'FILNOTPUR' in ln and ']F.TXT' in ln) == 3, (refused, out[-900:]))
         check('A1 (review 80 R1): both versions of the T36 file (the spelling is exactly 2,048 characters) are still there: ["3", "2"], and the T35 file too', v36 == ['3', '2'] and v35 == ['1'], (v36, out[-500:]))
         check('A1: the only versions of the T35-A file and of the master directory F.TXT are still there', v35a == ['1'] and vroot == ['1'], (v35a, vroot))
     # the exact oracle: the T35 file's content is still readable (the relative spelling fits: 2,047 characters) and the volume is consistent
@@ -209,6 +212,7 @@ def a1_a2(work, ext):
     if ext:
         check('A1 (review 80 R2): SET FILE/VERSION_LIMIT=3 [000000...]F.TXT changes the records of ALL five directories (master, T35-A, T35, T36, T40: T35-A sorts first and its cut spelling is the T35 one): 5 directory records changed to 3',
               '5 directory records changed to version limit 3' in out, out[-300:])
+        check('A1 (review 80 R6): ... and says 5 names looked at (not 7: a directory whose spelling does not fit is counted per name, not per version)', '5 names looked at' in out, out[-300:])
     else:
         check('A1: SET FILE/VERSION_LIMIT=3 [000000...]F.TXT changes the record of the T35 directory AND the record of the T40 directory (the T40 name took the directory default 2): 2 directory records changed to 3',
               '2 directory records changed to version limit 3' in out, out[-300:])
@@ -235,6 +239,14 @@ def a1_a2(work, ext):
     shutil.copyfile(img, img + '.a2c')
     rc, out = script(img + '.a2c', ['SET DEFAULT %s' % dflt, 'COPY %s [.K.%s]NEW.TXT' % (host, 'T' * 40)], work)
     rc2, lst = script(img + '.a2c', ['DIR [000000...]NEW.TXT;*'], work)
+    if ext:
+        # review 80 R4: one refusal is one PATHLEN line, and no "error searching for" with an empty spec (the directory was refused, not searched)
+        for what, cmd in (('TYPE with a wildcard', 'TYPE [.K.%s]*.TXT' % ('T' * 40)), ('PURGE', 'PURGE [.K.%s]F.TXT' % ('T' * 40)), ('SET FILE/PROTECTION', 'SET FILE/PROTECTION=(W:R) [.K.%s]F.TXT' % ('T' * 40)),
+                          ('SET FILE/OWNER_UIC', 'SET FILE/OWNER_UIC=[1,4] [.K.%s]F.TXT' % ('T' * 40))):
+            elems = 1
+            rc, out = script(img + '.a2', ['SET DEFAULT %s' % dflt, cmd], work)
+            check('A2 (review 80 R4): %s of a path that does not fit: %d PATHLEN line%s, no SEARCHFAIL, no "no files purged", exit 1' % (what, elems, '' if elems == 1 else 's'),
+                  rc == 1 and out.count('PATHLEN') == elems and 'SEARCHFAIL' not in out and 'NOFILPURG' not in out, (rc, out[-500:]))
     check('A2: COPY into [.K.<40 T>]: refused, NEW.TXT is in no directory, exit 1', rc == 1 and 'NOFILES' in lst and 'PATHLEN' in out, (rc, out[-400:], lst[-200:]))
     check('A2: the refused commands changed nothing: the image is byte for byte the one before DELETE/COPY (TYPE never writes)', sha(img + '.a2d') == before and sha(img + '.a2c') == before)
     # an ordinary short relative path is not affected
