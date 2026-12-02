@@ -356,9 +356,9 @@ test: $(TESTS) $(BUILD)/ods2_make_loop tools ods2_put ods2_rm ods2_mkdir ods2_du
 	@sh tests/cli_setfile_check.sh
 	@echo "--- cli_setfile_ext_check (SET FILE/OWNER_UIC reaches every extension header) ---"
 	@sh tests/cli_setfile_ext_check.sh
-	@echo "--- cli_exthdr_vms_check (the extension headers ods2v2 makes have the layout of the VMS-made ones: follow-up d) ---"
+	@echo "--- cli_exthdr_vms_check (the extension headers ods2v2 makes have the layout of the VMS-made ones: the extension-header change) ---"
 	@sh tests/cli_exthdr_vms_check.sh
-	@echo "--- cli_exthdr_attr_check (the record-attribute fields of the extension headers: follow-up d item 6) ---"
+	@echo "--- cli_exthdr_attr_check (the record-attribute fields of the extension headers: the extension-header change, item 6) ---"
 	@sh tests/cli_exthdr_attr_check.sh
 	@echo "--- cli_extseq_check (an extension header's back link must carry the primary header's sequence number) ---"
 	@sh tests/cli_extseq_check.sh

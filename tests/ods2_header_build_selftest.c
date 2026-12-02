@@ -99,7 +99,7 @@ int main(void)
         for (i = 96; i < 100; i++) {
             assert(header[i] == ' ');
         }
-        /* bytes 100-101: FI2$W_REVISION, binary - NOT a space: 0 for a directory made by CREATE/DIRECTORY (follow-up c), 1 for a file. */
+        /* bytes 100-101: FI2$W_REVISION, binary - NOT a space: 0 for a directory made by CREATE/DIRECTORY (the directory-header change), 1 for a file. */
         assert(header[100] == 0 && header[101] == 0);
         /* bytes 102-117: FI2$Q_CREDATE/REVDATE, binary timestamps -
            just confirm they're plausible non-zero values (an actual
@@ -154,7 +154,7 @@ int main(void)
        VMS-written values (confirmed via ods2_dump_header against a
        real INDEXF.SYS header) - not zero, which an earlier version
        of this code left them at, and which real VMS never does.
-       A FILE's: a directory's are VMS's own, below (follow-up c). */
+       A FILE's: a directory's are VMS's own, below (the directory-header change). */
     {
         ods2_header_spec_t fspec = spec;
         uint8_t fh[512];
@@ -167,7 +167,7 @@ int main(void)
         assert(core->fileowner_uic[1] == 1);
         assert(core->fileprot == 0xfa00);
         /* RECPROT of a user file: VMS writes 0 (all 2,644 user files of the VMS-made ODS-2 images on VAX V7.3, V7.3-2 and V8.4; only the reserved files carry
-           0xFE00): follow-up b. ods2v2 wrote 0xFE00 for every file at ODS-2. */
+           0xFE00): the file-header change. ods2v2 wrote 0xFE00 for every file at ODS-2. */
         assert(core->recprot == 0);
         assert(ident[20] == 1 && ident[21] == 0);
         printf("PASS: a file's fileowner_uic/fileprot/recprot/revision match real VMS-written values (RECPROT 0)\n");
@@ -189,7 +189,7 @@ int main(void)
         printf("PASS: a level 2 directory header has protection 0xBA88, record protection 0 and revision 0\n");
     }
 
-    /* Extension headers at level 2 as VMS makes them (follow-up d and the VMS-made extension headers of alpha84-frag-sf-2.img and vax73-ods2: 12 of 12): IDOFFSET 40,
+    /* Extension headers at level 2 as VMS makes them (the extension-header change and the VMS-made extension headers of alpha84-frag-sf-2.img and vax73-ods2: 12 of 12): IDOFFSET 40,
        MPOFFSET 50 words (byte 100), ACOFFSET and RSOFFSET 255, the "ident area" the 20-byte file name only (no revision, no dates, no FILENAMEXT), the map straight after and up to
        204 words (102 Format 1 pointers). The INDEXF.SYS extension header (the spec flag reserved_recprot, which ods2_volume.c sets for it) and the level 5 one are unchanged. */
     {

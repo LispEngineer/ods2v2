@@ -55,7 +55,7 @@ CASES = {
                link=('[Y]ALIAS.TXT', '[X2]FILE.TXT'), file='[X2]FILE.TXT;1'),
     'g2': dict(vols=('2', '5'), old='[X2]FILE.TXT;1', new='[X2]FILE3.TXT', stored=('FILE.TXT;1', 'FILE3.TXT;1'), dir='[X2]', removed=['FILE.TXT;1'], added=['FILE3.TXT;1'], revision=1, header='changed', status='ok',
                link=('[Y]ALIAS2.TXT', '[X2]FILE.TXT')),
-    # --- (follow-up e, 23-NOV-2026): the version rule, the header that names no entry, an alias in its own directory, names, the version limit, reserved files ---
+    # --- 23-NOV-2026: the version rule, the header that names no entry, an alias in its own directory, names, the version limit, reserved files ---
     # C1: with no version in the target the new version is ONE ABOVE THE HIGHEST that exists, or 1 for a name that is new: the source's version number is never kept
     'l1': dict(vols=('2', '5', '5h'), old='[L]M.TXT;5', new='[L]N.TXT', stored=('M.TXT;5', 'N.TXT;1'), dir='[L]', removed=['M.TXT;5'], added=['N.TXT;1'], revision=1, header='changed', status='ok'),
     'l2': dict(vols=('2', '5', '5h'), old='[L]U.TXT;5', new='[L]T.TXT', stored=('U.TXT;5', 'T.TXT;4'), dir='[L]', removed=['U.TXT;5'], added=['T.TXT;4'], revision=1, header='changed', status='ok',

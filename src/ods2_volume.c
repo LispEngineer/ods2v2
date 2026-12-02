@@ -2407,7 +2407,7 @@ static ods2_result_t extend_indexf(ods2_volume_t *vol, uint8_t *indexf_header, u
             spec.efblk = ods2_word_swap32(core->recattr.efblk);
             spec.ffbyte = core->recattr.ffbyte;
             spec.highwater = core->highwater;
-            spec.reserved_recprot = !vol->ods5;                /* as before follow-up b: 0xFE00 at level 2, 0 at level 5 */
+            spec.reserved_recprot = !vol->ods5;                /* as before the file-header change: 0xFE00 at level 2, 0 at level 5 */
             spec.link_count = (uint16_t) (indexf_header[ODS5_FH2_LINKCOUNT] | (indexf_header[ODS5_FH2_LINKCOUNT + 1] << 8));
             spec.ident_name = ident;
             if (!ods2_build_file_header(ext, &spec)) {
@@ -4085,7 +4085,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
        attributes are copied into extension headers too. */
     spec.hiblk = (uint32_t) total_allocated;
     /* every allocated block is written (zero-filled past the data, write_extents), and the stored HIGHWATER is HIBLK + 1, as the files VMS's DCL makes have it
-       at both levels (follow-up b: all 2,644 user files of the VMS-made ODS-2 volumes; DUMP/HEADER prints the stored value minus 1). ods2v2 wrote 0 at
+       at both levels (the file-header change: all 2,644 user files of the VMS-made ODS-2 volumes; DUMP/HEADER prints the stored value minus 1). ods2v2 wrote 0 at
        level 2 before. */
     spec.highwater = (uint32_t) total_allocated + 1;
     /* End-of-file mark per spec 6.1.5/6.1.6, in the preferred form
@@ -4099,7 +4099,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
     spec.ffbyte = (uint16_t) (content_len % 512);
     /* No characteristics on a file at either level: the files VMS makes (DCL, COPY of a file that does not have it) never carry FH2$M_CONTIG, even those in one piece
        (the VMS-made ODS-2 volumes: a CONTIG file makes VMS's COPY and BACKUP fail or warn (%COPY-W-CBT, %BACKUP-E-NONCONTIG) where free space is
-       fragmented, and APPEND clears the flag). ods2v2 set it on a file of one piece at level 2 before (follow-up b). */
+       fragmented, and APPEND clears the flag). ods2v2 set it on a file of one piece at level 2 before (the file-header change). */
     spec.filechar = 0;
     snprintf(ident, sizeof(ident), "%s;%u", name, new_version);
     spec.ident_name = ident;
@@ -4109,7 +4109,7 @@ static ods2_result_t create_file_impl(ods2_volume_t *vol, const uint8_t *parent_
        disk. Each extension header has its own FID, its segment
        number, and a back link to the primary header (spec 3.5.2.16). */
     {
-    /* The record attributes of an extension header (follow-up d item 6: a VMS COPY into mixed-size holes, V8.4 and VAX V7.3, ODS-2 and ODS-5, byte-identical, and the
+    /* The record attributes of an extension header (the extension-header change, item 6: a VMS COPY into mixed-size holes, V8.4 and VAX V7.3, ODS-2 and ODS-5, byte-identical, and the
        APPEND that grows only the last extension header): the primary's RTYPE, RATTRIB, RSIZE and MAXREC, and HIBLK 0, EFBLK 1, FFBYTE 0, stored HIGHWATER 1; the primary header alone
        holds the file's size. (The extension headers of a file VMS GREW by one-block extends hold RSIZE 0 and the blocks the primary maps as HIBLK: ods2v2 makes its headers in one go,
        as COPY does.) ods2v2 wrote the whole file's size in every header before. */

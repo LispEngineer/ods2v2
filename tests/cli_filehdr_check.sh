@@ -1,7 +1,7 @@
 #!/bin/sh
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
 #
-# cli_filehdr_check.sh - the header of a user file as VMS writes it (follow-up b; the fields already measured and the VMS-made ODS-2 images of ods5-cli's corpus):
+# cli_filehdr_check.sh - the header of a user file as VMS writes it (the file-header change; the fields already measured and the VMS-made ODS-2 images of ods5-cli's corpus):
 #   * RECPROT 0 (VMS: all 2,644 user files of the VMS-made ODS-2 images on VAX V7.3, V7.3-2 and V8.4; only the reserved files carry 0xFE00);
 #   * no CONTIG (FILECHAR 0x80) on a file (none of those files has it, 225 of them in one piece; a directory is 0x2080 and keeps CONTIG);
 #   * "Highest block written" = HIBLK + 1, the whole allocation, which ods2v2 writes or zero-fills (DCL-written files; ODS-5: ods2v2 already does it).

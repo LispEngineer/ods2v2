@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # MIT License - Copyright (c) 2026 Douglas P. Fields, Jr. (symbolics@lisp.engineer) (see LICENSE)
-"""dirhdr_fields.py IMAGE SPEC [SPEC...] : prints the header fields of follow-up c for each file or directory SPEC names (a path ods2 DIR/FULL accepts), read from the
+"""dirhdr_fields.py IMAGE SPEC [SPEC...] : prints the header fields of the directory-header change for each file or directory SPEC names (a path ods2 DIR/FULL accepts), read from the
 image by an independent reader (ods5check's volume reader, no ods2v2 code for the header): fileprot, recprot, revision, highwater, hiblk, efblk, filechar.
 One line per SPEC: "SPEC fileprot=ba88 recprot=0000 revision=0 highwater=2 hiblk=1 efblk=2 filechar=00002080". Run from the project root; needs ./ods2."""
 import os

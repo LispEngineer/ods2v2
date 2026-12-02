@@ -81,7 +81,7 @@ typedef struct {
                                    UCS-2 (see ods5_names.h). */
     uint32_t       highwater;  /* FH2$L_HIGHWATER, the STORED value (VMS's DUMP/HEADER prints it minus 1): HIBLK + 1
                                    when every allocated block has been written, as ods2v2 does for
-                                   a file at both levels (follow-up b); 0 = not set */
+                                   a file at both levels (the file-header change); 0 = not set */
     uint16_t       link_count; /* level 5: FH2$W_LINKCOUNT. VMS V8.4 writes 1 on a volume with
                                    HM2$M_HARDLINKS and 0 on one without (measured, ODS5_FORMAT_NOTES.md 12.1) */
     bool           use_owner_prot; /* a new version of an existing name: the owner and protection of the version before it */
@@ -89,7 +89,7 @@ typedef struct {
     uint16_t       fileprot;       /* FH2$W_FILEPROT, when use_owner_prot */
     bool           reserved_recprot; /* a reserved file (INDEXF.SYS ... SECURITY.SYS, the master directory, an INDEXF.SYS extension header made at level 2):
                                    FH2$W_RECPROT 0xFE00, as INITIALIZE writes it. Every other file or directory has RECPROT 0, as VMS makes it at
-                                   both levels (follow-up b; 2,644 user files of the VMS-made ODS-2 volumes) */
+                                   both levels (the file-header change; 2,644 user files of the VMS-made ODS-2 volumes) */
     bool           no_access_date; /* level 5: leave FI5$Q_ACCDATE zero, as VMS
                                    does for a symbolic link */
     unsigned       level;      /* 0 or 2: a level 2 header with an FI2
@@ -133,7 +133,7 @@ int ods2_header_extents_that_fit_at(const ods2_extent_t *extents, int count,
  * `spec` starts, in bytes: 200 in a level 2 primary header; at level 5
  * 80 plus the FI5 ident area (at least 120 bytes, more for a long name)
  * in a primary header (spec->seg_num 0); and 100 in an extension header
- * at either level (follow-up d), whose ident area is only its first 20
+ * at either level (the extension-header change), whose ident area is only its first 20
  * bytes (the file name at level 2, the FI5 prefix at level 5), as VMS
  * makes it. The INDEXF.SYS extension header at level 2 (spec flag
  * reserved_recprot) keeps 200. */
